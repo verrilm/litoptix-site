@@ -12,6 +12,13 @@ const satoshi = localFont({
   display: "swap",
 });
 
+// Geist is the typeface of the LitOptix wordmark (used by the animated intro logo).
+const geist = localFont({
+  src: [{ path: "./fonts/Geist-Regular.woff2", weight: "400", style: "normal" }],
+  variable: "--font-geist",
+  display: "block",
+});
+
 export const metadata: Metadata = {
   title: "LitOptix | Trial Presentation & Litigation Graphics",
   description:
@@ -20,7 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={satoshi.variable}>
+    <html lang="en" className={`${satoshi.variable} ${geist.variable}`}>
       <body>{children}</body>
     </html>
   );

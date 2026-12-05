@@ -1,3 +1,4 @@
+import LoadingIntro from "@/components/Intro";
 import Services from "@/components/Services";
 import {
   Cta,
@@ -14,6 +15,7 @@ import {
 export default function Home() {
   return (
     <>
+      <LoadingIntro />
       <Nav />
       <main>
         <Hero />

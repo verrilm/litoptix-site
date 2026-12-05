@@ -12,13 +12,17 @@ import {
 import { asset } from "@/asset";
 
 export function Logo() {
-  // Exported from Figma layer "LitOptixLogo 1" (193 × 70 in the nav).
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className="logo" src={asset("/images/litoptix-logo.png")} alt="LitOptix" width={193} height={70} />;
+  // Exported from Figma layer "LitOptixLogo 1".
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="logo" src={asset("/images/litoptix-logo.png")} alt="LitOptix" width={193} height={70} />
+  );
 }
 
 function Dot({ size }: { size: number }) {
-  return <span className="dot" style={{ width: size, height: size }} aria-hidden />;
+  return (
+    <span className="dot" style={{ width: size, height: size }} aria-hidden />
+  );
 }
 
 export function Nav() {
@@ -42,7 +46,14 @@ export function Hero() {
   return (
     <section className="hero" id="top">
       {hero.video && (
-        <video className="hero__video" autoPlay muted loop playsInline preload="metadata">
+        <video
+          className="hero__video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+        >
           <source src={asset(hero.video.webm)} type="video/webm" />
           <source src={asset(hero.video.mp4)} type="video/mp4" />
         </video>
@@ -73,7 +84,7 @@ export function Hero() {
 
 export function Intro() {
   return (
-    <section className="intro" id="about">
+    <section className="intro wrap" id="about">
       <div className="intro__columns">
         {intro.columns.map((c) => (
           <p key={c.slice(0, 20)}>{c}</p>
@@ -81,7 +92,13 @@ export function Intro() {
       </div>
       <div className="intro__media">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="intro__photo" src={asset("/images/office.jpg")} alt="LitOptix office" width={536} height={536} />
+        <img
+          className="intro__photo"
+          src={asset("/images/office.jpg")}
+          alt="LitOptix office"
+          width={536}
+          height={536}
+        />
       </div>
     </section>
   );
@@ -91,7 +108,10 @@ export function Experience() {
   return (
     <section className="experience" id="experience">
       {experience.map((row, i) => (
-        <div key={row.title} className={`exp-row ${i % 2 === 1 ? "exp-row--flip" : ""}`}>
+        <div
+          key={row.title}
+          className={`exp-row wrap ${i % 2 === 1 ? "exp-row--flip" : ""}`}
+        >
           <div className={`exp-row__media exp-row__media--${row.media}`} />
           <div className="exp-row__text">
             <h2 className="h2">{row.title}</h2>
@@ -106,23 +126,25 @@ export function Experience() {
 export function Expertise() {
   return (
     <section className="expertise">
-      <div className="expertise__head">
-        <p className="eyebrow">{expertise.eyebrow}</p>
-        <h2 className="h2">{expertise.title}</h2>
-      </div>
-      <div className="expertise__grid">
-        {expertise.items.map((item) => (
-          <div key={item.name} className="feature">
-            <span className="feature__icon" aria-hidden>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset(item.icon)} alt="" width={38} height={38} />
-            </span>
-            <div>
-              <h3>{item.name}</h3>
-              <p>{item.body}</p>
+      <div className="wrap">
+        <div className="expertise__head">
+          <p className="eyebrow">{expertise.eyebrow}</p>
+          <h2 className="h2">{expertise.title}</h2>
+        </div>
+        <div className="expertise__grid">
+          {expertise.items.map((item) => (
+            <div key={item.name} className="feature">
+              <span className="feature__icon" aria-hidden>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={asset(item.icon)} alt="" width={38} height={38} />
+              </span>
+              <div>
+                <h3>{item.name}</h3>
+                <p>{item.body}</p>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -130,7 +152,7 @@ export function Expertise() {
 
 export function Process() {
   return (
-    <section className="process">
+    <section className="process wrap">
       <div className="process__head">
         <h2 className="h2">{process.title}</h2>
         <p>{process.body}</p>
@@ -150,7 +172,7 @@ export function Process() {
 
 export function Faq() {
   return (
-    <section className="faq">
+    <section className="faq wrap">
       <h2 className="h2">FAQs</h2>
       <div className="faq__list">
         {faqs.map((f) => (
@@ -183,22 +205,24 @@ export function Cta() {
 export function Footer() {
   return (
     <footer className="footer">
-      <div className="footer__top">
-        <Logo />
-        <nav aria-label="Footer">
-          {nav.links.map((l) => (
-            <a key={l.href} href={l.href}>
-              {l.label}
-            </a>
-          ))}
-        </nav>
-        <div className="footer__contact">
-          <a href={`mailto:${footer.email}`}>{footer.email}</a>
-          <a href={footer.phoneHref}>{footer.phone}</a>
-          <span>{footer.location}</span>
+      <div className="wrap">
+        <div className="footer__top">
+          <Logo />
+          <nav aria-label="Footer">
+            {nav.links.map((l) => (
+              <a key={l.href} href={l.href}>
+                {l.label}
+              </a>
+            ))}
+          </nav>
+          <div className="footer__contact">
+            <a href={`mailto:${footer.email}`}>{footer.email}</a>
+            <a href={footer.phoneHref}>{footer.phone}</a>
+            <span>{footer.location}</span>
+          </div>
         </div>
+        <p className="footer__legal">© 2026 LitOptix. All rights reserved.</p>
       </div>
-      <p className="footer__legal">© 2026 LitOptix. All rights reserved.</p>
     </footer>
   );
 }
