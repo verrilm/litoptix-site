@@ -10,7 +10,12 @@ npm run dev     # http://localhost:3000
 npm run build   # production build
 ```
 
-Deploy: import the repo on [Vercel](https://vercel.com/new); no settings needed.
+## Live site
+
+Every push to `main` rebuilds the site and publishes it to GitHub Pages:
+https://verrilm.github.io/litoptix-site/
+
+To move to Vercel or a custom domain later, import the repo on Vercel and leave `NEXT_PUBLIC_BASE_PATH` unset.
 
 ## Where things live
 
@@ -22,18 +27,12 @@ Deploy: import the repo on [Vercel](https://vercel.com/new); no settings needed.
 | 3D glass stack | `src/components/GlassStack.tsx` |
 | Styles and Figma tokens | `src/app/globals.css` |
 
-## Assets to add
+## Assets
 
-These are referenced in code but not in the repo yet:
+Logo, office photo and the six Expertise icons are exported from Figma (`public/images`, `public/icons`). Satoshi is self-hosted in `src/app/fonts`.
 
-- `public/video/hero.mp4` and `hero.webm`: the looping hero video (muted, under ~8 MB)
-- `public/images/litoptix-logo.svg`: then swap the placeholder in `Logo()` in `Sections.tsx`
-- `public/images/office.jpg`: the office photo in the intro section
-- `public/icons/01-trial-presentations.svg` … `06-3d-animations.svg`: the six "Expertise" icons (white strokes)
-
-The process cards and experience rows still use the Figma gradient placeholders.
+Still to add: the looping hero video (see `hero.video` in `src/content.ts`). The process cards and experience rows use the gradient placeholders from Figma until real imagery is ready.
 
 ## Notes
 
-- Font: Satoshi, loaded from Fontshare. Self-host it under `public/fonts` for best performance.
 - The glass stack respects `prefers-reduced-motion`: the section is not pinned and shows the finished stack.

@@ -9,11 +9,12 @@ import {
   nav,
   process,
 } from "@/content";
+import { asset } from "@/asset";
 
 export function Logo() {
-  // TODO: replace with the exported Figma logo:
-  // <img src="/images/litoptix-logo.svg" alt="LitOptix" width={193} height={70} />
-  return <span className="logo">LITOPTIX</span>;
+  // Exported from Figma layer "LitOptixLogo 1" (193 × 70 in the nav).
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="logo" src={asset("/images/litoptix-logo.png")} alt="LitOptix" width={193} height={70} />;
 }
 
 function Dot({ size }: { size: number }) {
@@ -40,10 +41,12 @@ export function Nav() {
 export function Hero() {
   return (
     <section className="hero" id="top">
-      <video className="hero__video" autoPlay muted loop playsInline preload="metadata">
-        <source src={hero.video.webm} type="video/webm" />
-        <source src={hero.video.mp4} type="video/mp4" />
-      </video>
+      {hero.video && (
+        <video className="hero__video" autoPlay muted loop playsInline preload="metadata">
+          <source src={asset(hero.video.webm)} type="video/webm" />
+          <source src={asset(hero.video.mp4)} type="video/mp4" />
+        </video>
+      )}
       <div className="hero__shade" />
       <div className="hero__content">
         <span className="chip">
@@ -77,8 +80,8 @@ export function Intro() {
         ))}
       </div>
       <div className="intro__media">
-        {/* TODO: office photo exported from Figma → public/images/office.jpg */}
-        <div className="intro__photo" role="img" aria-label="LitOptix office" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="intro__photo" src={asset("/images/office.jpg")} alt="LitOptix office" width={536} height={536} />
       </div>
     </section>
   );
@@ -110,11 +113,10 @@ export function Expertise() {
       <div className="expertise__grid">
         {expertise.items.map((item) => (
           <div key={item.name} className="feature">
-            <span
-              className="feature__icon"
-              style={{ ["--icon" as string]: `url(${item.icon})` }}
-              aria-hidden
-            />
+            <span className="feature__icon" aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={asset(item.icon)} alt="" width={38} height={38} />
+            </span>
             <div>
               <h3>{item.name}</h3>
               <p>{item.body}</p>

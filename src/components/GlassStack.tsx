@@ -48,7 +48,9 @@ function labelTexture(text: string, opts: { size: number; weight: number; color:
   canvas.width = 1024;
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
-  const font = `${opts.weight} ${opts.size}px "Satoshi", "Helvetica Neue", Arial, sans-serif`;
+  // next/font gives Satoshi a generated family name, so read it from the page.
+  const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+  const font = `${opts.weight} ${opts.size}px ${family}`;
   const draw = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = opts.color;

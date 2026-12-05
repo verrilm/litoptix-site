@@ -18,8 +18,9 @@ export const hero = {
     "manage the most critical and complex legal proceedings at the highest echelon.",
   ],
   cta: { label: "Schedule a Case Consultation", href: "#contact" },
-  // Drop the looping hero video at public/video/hero.mp4 (and hero.webm).
-  video: { mp4: "/video/hero.mp4", webm: "/video/hero.webm" },
+  // To add the looping hero video: put hero.mp4 (and hero.webm) in public/video/
+  // and set this to { mp4: "/video/hero.mp4", webm: "/video/hero.webm" }.
+  video: null as null | { mp4: string; webm: string },
 };
 
 export const intro = {
