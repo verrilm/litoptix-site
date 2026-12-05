@@ -1,0 +1,13 @@
+:HL["/litoptix-site/_next/static/chunks/0-cazb7kqr7hq.css","style"]
+:HL["/litoptix-site/_next/static/media/Satoshi_Medium-s.p.1jgchyhj64537.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/litoptix-site/_next/static/media/Satoshi_Regular-s.p.0dvfn5g0xv8bu.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/litoptix-site/images/litoptix-logo.png","image"]
+:HL["/litoptix-site/images/office.jpg","image"]
+:HL["/litoptix-site/icons/01-trial-presentations.svg","image"]
+:HL["/litoptix-site/icons/02-trial-strategy-consulting.svg","image"]
+:HL["/litoptix-site/icons/03-litigation-graphics.svg","image"]
+:HL["/litoptix-site/icons/04-demonstrative-evidence.svg","image"]
+:HL["/litoptix-site/icons/05-courtroom-technology.svg","image"]
+:HL["/litoptix-site/icons/06-3d-animations.svg","image"]
+1:[["children",{"s":"__PAGE__","h":160}]]
+0:{"b":"b7ee4YWPlcNUGCzxcKnxY","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
