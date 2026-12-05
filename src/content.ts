@@ -1,0 +1,173 @@
+// All site copy lives here so it can be edited without touching layout code.
+// Text follows the Figma file (LitOptix › Desktop - 1).
+
+export const nav = {
+  links: [
+    { label: "About", href: "#about" },
+    { label: "Services", href: "#services" },
+    { label: "Case Studies", href: "#experience" },
+    { label: "Contact", href: "#contact" },
+  ],
+};
+
+export const hero = {
+  badge: "Built for Trial Attorneys",
+  title: ["Trial Presentation and Visual Storytelling", "for high-stakes litigation"],
+  body: [
+    "Our involvement in cases presented before the United States Supreme Court underscores our capability to",
+    "manage the most critical and complex legal proceedings at the highest echelon.",
+  ],
+  cta: { label: "Schedule a Case Consultation", href: "#contact" },
+  // Drop the looping hero video at public/video/hero.mp4 (and hero.webm).
+  video: { mp4: "/video/hero.mp4", webm: "/video/hero.webm" },
+};
+
+export const intro = {
+  columns: [
+    "LitOptix specializes in trial presentation services that help attorneys deliver their cases with clarity, accuracy, and professionalism. With expertise in litigation graphics, 3D animations, and trial technology support. We ensure that evidence is presented in the most compelling way possible. We provide execution so legal teams can focus on winning their case.",
+    "We have worked on high-profile cases in Federal, State, and Superior courts, ensuring that every trial runs smoothly with professional-grade visuals. LitOptix transforms complex legal arguments into clear, persuasive visuals that resonate with judges and juries. From interactive exhibits to real-time courtroom support, we ensure every piece of evidence is presented with maximum impact.",
+  ],
+};
+
+// Pills in the glass-stack section. Names match Figma; descriptions are new.
+export const services = [
+  {
+    name: "Trial Exhibits",
+    body: "Exhibits organized, called out and ready to display the moment you need them.",
+  },
+  {
+    name: "Courtroom Technology",
+    body: "Displays, document cameras, remote testimony and backups, set up and tested before day one.",
+  },
+  {
+    name: "Litigation Graphics",
+    body: "Timelines, chronologies and data visualizations that make complex facts easy to follow.",
+  },
+  {
+    name: "Trial Strategy Consulting",
+    body: "We work alongside your trial team to shape the visual story behind your argument.",
+  },
+  {
+    name: "Support for Legal Teams",
+    body: "A dedicated project manager and specialists who stay with you from prep to verdict.",
+  },
+];
+
+export const experience = [
+  {
+    title: "Proven Experience",
+    body: "LitOptix brings over two decades of experience supporting high-stakes litigation, with a track record built across complex cases and demanding trial environments.",
+    media: "radial",
+  },
+  {
+    title: "+1,000 Cases Supported",
+    body: "From Federal to State and Superior courts, LitOptix has successfully supported more than 1,000 cases, helping legal teams present with clarity and confidence.",
+    media: "linear",
+  },
+  {
+    title: "Courtroom-Level Execution",
+    body: "Every engagement is designed to ensure your case is delivered clearly, visually, and without disruption, so your team can stay focused on the argument.",
+    media: "white",
+  },
+] as const;
+
+export const expertise = {
+  eyebrow: "WHY CHOOSE US?",
+  title: "Expertise You Can Trust",
+  items: [
+    {
+      icon: "/icons/01-trial-presentations.svg",
+      name: "Trial Presentations",
+      body: "LitOptix delivers polished, courtroom-ready trial presentations that clearly and persuasively organize and present your case.",
+    },
+    {
+      icon: "/icons/02-trial-strategy-consulting.svg",
+      name: "Trial Strategy Consulting",
+      body: "LitOptix works alongside your legal team to refine case strategy, ensuring every visual and narrative element supports your argument.",
+    },
+    {
+      icon: "/icons/03-litigation-graphics.svg",
+      name: "Litigation Graphics",
+      body: "LitOptix creates clear, compelling graphics that simplify complex information and make key points easy for judges and juries to understand.",
+    },
+    {
+      icon: "/icons/04-demonstrative-evidence.svg",
+      name: "Demonstrative Evidence",
+      body: "LitOptix develops visual exhibits that illustrate facts, timelines, and processes to strengthen comprehension and credibility.",
+    },
+    {
+      icon: "/icons/05-courtroom-technology.svg",
+      name: "Courtroom Technology",
+      body: "LitOptix manages and operates courtroom technology to ensure seamless presentation delivery without technical disruption.",
+    },
+    {
+      icon: "/icons/06-3d-animations.svg",
+      name: "3D Animations",
+      body: "LitOptix produces high-impact 3D animations that reconstruct events and concepts with precision to enhance storytelling and engagement.",
+    },
+  ],
+};
+
+export const process = {
+  title: "From first call to final verdict",
+  body: "One team and one project manager, from the first call to the last day of trial. Engage us 4-6 weeks before trial, or sooner if your timeline is tight.",
+  steps: [
+    {
+      name: "01 · Consult",
+      body: "We learn your case, your audience and your deadlines, then scope exactly what you need with a clear proposal.",
+    },
+    {
+      name: "02 · Plan",
+      body: "Your dedicated project manager maps out exhibits, graphics, equipment and logistics with your trial team.",
+    },
+    {
+      name: "03 · Prepare",
+      body: "We build the graphics and animations, sync the deposition clips, and rehearse with your team until every exhibit lands.",
+    },
+    {
+      name: "04 · Present",
+      body: "We set up and test the courtroom, then run every exhibit live, in real time, from openings to closings.",
+    },
+  ],
+};
+
+export const faqs = [
+  {
+    q: "How does professional trial presentation enhance case outcomes?",
+    a: "Clear visuals help jurors understand and remember the evidence. With a specialist handling the technology, exhibits appear instantly, delays disappear, and you stay focused on your argument.",
+  },
+  {
+    q: "How does LitOptix handle demonstrative evidence and illustrative aids under the Federal Rules of Evidence?",
+    a: "We design exhibits with the line between demonstrative evidence and illustrative aids in mind, including FRE 107 and Rule 1006 summaries, and support your team on foundation and limiting instructions.",
+  },
+  {
+    q: "How does LitOptix prepare deposition videos for court?",
+    a: "We sync video to the transcript by page and line, prepare clips for impeachment or unavailable witnesses, improve audio and picture quality, and control playback live at trial.",
+  },
+  {
+    q: "What materials should I send you?",
+    a: "As early as possible: exhibit lists and exhibits, deposition transcripts and video, pleadings, timelines, witness and expert materials, and trial briefs. We provide a secure transfer method and confirm receipt.",
+  },
+  {
+    q: "How much notice does LitOptix need for trial support services?",
+    a: "We recommend 4–6 weeks. We can work on shorter timelines, but complex cases with many exhibits or custom graphics benefit from an earlier start.",
+  },
+  {
+    q: "How do we get started?",
+    a: "Book a consultation. We assess your needs, send a proposal, hold a planning meeting with your team, and assign a dedicated project manager who stays with you through trial.",
+  },
+];
+
+// Not in Figma yet: closing call to action and footer.
+export const cta = {
+  title: "Have a trial coming up?",
+  body: "Tell us about your case. We'll show you how to make it clear.",
+  button: { label: "Schedule a Case Consultation", href: "mailto:info@LitOptix.com" },
+};
+
+export const footer = {
+  email: "info@LitOptix.com",
+  phone: "(888) LIT-6682",
+  phoneHref: "tel:+18885486682",
+  location: "Wellington, Florida · Serving trial teams nationwide",
+};
