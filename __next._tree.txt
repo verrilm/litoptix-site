@@ -1,4 +1,5 @@
-:HL["/litoptix-site/_next/static/chunks/0-cazb7kqr7hq.css","style"]
+:HL["/litoptix-site/_next/static/chunks/3c_wh2pwj0u-q.css","style"]
+:HL["/litoptix-site/_next/static/media/Geist_Regular-s.p.1zjm5o10a3lm_.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/litoptix-site/_next/static/media/Satoshi_Medium-s.p.1jgchyhj64537.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/litoptix-site/_next/static/media/Satoshi_Regular-s.p.0dvfn5g0xv8bu.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/litoptix-site/images/litoptix-logo.png","image"]
@@ -10,4 +11,4 @@
 :HL["/litoptix-site/icons/05-courtroom-technology.svg","image"]
 :HL["/litoptix-site/icons/06-3d-animations.svg","image"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"USwPV-i2TlyrGUGlQ8v6P","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"KBftRrzbSIRF7gTU1xX_8","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
