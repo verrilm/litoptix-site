@@ -7,6 +7,7 @@ import Lenis from "lenis";
  * Site-wide motion:
  * - Lenis smooth scrolling
  * - [data-split]: headings whose words slide up from behind a mask, one after another
+ * - [data-lines]: paragraphs whose lines slide up one after another
  * - [data-reveal]: blocks that fade up
  * - [data-crop] / [data-crop-group]: pictures revealed by a crop that rises from the bottom edge
  * Starts after the loading intro, so the hero animates in as the intro hands over.
@@ -46,11 +47,58 @@ function splitWords(el: HTMLElement) {
   walk(el);
 }
 
+/**
+ * Paragraphs ([data-lines]) are split into their rendered lines so each line can slide up
+ * from its own mask. All paragraphs are done in one batch: write word spans, read every
+ * word's offsetTop in a single layout pass, then write the lines. Plain-text paragraphs only.
+ */
+function splitLines(els: HTMLElement[]) {
+  const jobs = els
+    .filter((el) => el.childElementCount === 0 || el.dataset.text)
+    .map((el) => {
+      const text = (el.dataset.text ??= (el.textContent ?? "").replace(/\s+/g, " ").trim());
+      const words = text.split(" ");
+      el.replaceChildren(
+        ...words.flatMap((w, i) => {
+          const span = document.createElement("span");
+          span.textContent = w;
+          return i ? [document.createTextNode(" "), span] : [span];
+        }),
+      );
+      return { el, words };
+    });
+  // read: one layout for every paragraph
+  const tops = jobs.map(({ el }) => Array.from(el.children, (c) => (c as HTMLElement).offsetTop));
+  // write
+  jobs.forEach(({ el, words }, j) => {
+    const lines: string[][] = [];
+    let last = -Infinity;
+    words.forEach((w, i) => {
+      if (tops[j][i] > last + 2) lines.push([]);
+      last = Math.max(last, tops[j][i]);
+      lines[lines.length - 1].push(w);
+    });
+    el.replaceChildren(
+      ...lines.map((ws, i) => {
+        const outer = document.createElement("span");
+        outer.className = "ln";
+        const inner = document.createElement("span");
+        inner.className = "lni";
+        inner.style.setProperty("--l", String(i));
+        inner.textContent = ws.join(" ");
+        outer.append(inner);
+        return outer;
+      }),
+    );
+  });
+}
+
 export default function Motion() {
   useEffect(() => {
     const html = document.documentElement;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splits = Array.from(document.querySelectorAll<HTMLElement>("[data-split]"));
+    const lines = Array.from(document.querySelectorAll<HTMLElement>("[data-lines]"));
     const reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal], [data-crop], [data-crop-group]"));
     if (reduce) {
       [...splits, ...reveals].forEach((el) => el.classList.add("is-in"));
@@ -59,6 +107,18 @@ export default function Motion() {
 
     splits.forEach(splitWords);
     html.classList.add("motion");
+    splitLines(lines);
+    // line breaks depend on the font and width: redo once the webfont is in, and when the width changes
+    let width = window.innerWidth;
+    let resizeTimer = 0;
+    const onResize = () => {
+      if (window.innerWidth === width) return; // ignore mobile URL-bar height changes
+      width = window.innerWidth;
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => splitLines(lines), 180);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    document.fonts?.ready.then(() => splitLines(lines));
 
     const lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
     let raf = requestAnimationFrame(function loop(t) {
@@ -86,7 +146,7 @@ export default function Motion() {
         }),
       { rootMargin: "0px 0px -8% 0px" },
     );
-    const start = () => [...splits, ...reveals].forEach((el) => io.observe(el));
+    const start = () => [...splits, ...lines, ...reveals].forEach((el) => io.observe(el));
 
     // Hold the reveals until the intro hands over (it removes .loader-running).
     let mo: MutationObserver | undefined;
@@ -106,6 +166,8 @@ export default function Motion() {
       io.disconnect();
       mo?.disconnect();
       document.removeEventListener("click", onClick);
+      window.removeEventListener("resize", onResize);
+      clearTimeout(resizeTimer);
     };
   }, []);
 

@@ -400,7 +400,7 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
     camera.lookAt(0, 0.95, 0);
     const grp = g.current;
     if (!grp) return;
-    const dt = Math.min(delta, 1 / 30);
+    const dt = Math.min(delta, 0.1); // real frame time, so slow devices settle (and stop rendering) quickly too
     const p = clamp01((state.current?.steps ?? 0) / total);
     const ty = Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08;
     const tx = pointer.y * -0.03;

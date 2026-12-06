@@ -83,6 +83,16 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
 .motion [data-crop-group] > :nth-child(3n + 3) { transition-delay: 180ms, 180ms, 0ms; }
 .motion [data-crop-group].is-in > * { clip-path: inset(0 0 0 0); transform: none; }
 
+/* Paragraphs: each rendered line slides up from behind its own mask, one after another */
+.ln { display: block; overflow: hidden; white-space: nowrap; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.lni { display: block; }
+.motion [data-lines] .lni {
+  transform: translateY(105%);
+  transition: transform 1s var(--ease);
+  transition-delay: calc(var(--d, 0ms) + var(--l) * 70ms);
+}
+.motion [data-lines].is-in .lni { transform: none; }
+
 /* Headings: each word slides up from behind its own mask */
 .sw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
 .swi { display: inline-block; }

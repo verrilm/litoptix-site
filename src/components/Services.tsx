@@ -191,7 +191,7 @@ export default function Services() {
       </div>
 
       <div className="services__after" data-reveal>
-        <p className="lead">{services.after}</p>
+        <p className="lead" data-lines>{services.after}</p>
         <a href="#contact" className="btn btn--grey">
           <span className="btn__label">Schedule a Case Consultation</span>
           <Arrow />

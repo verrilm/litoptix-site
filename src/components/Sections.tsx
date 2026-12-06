@@ -44,7 +44,7 @@ export function Hero() {
           <br />
           {hero.title[1]}
         </h1>
-        <p className="hero__body" data-reveal style={{ transitionDelay: "380ms" }}>
+        <p className="hero__body" data-lines style={{ ["--d" as string]: "380ms" }}>
           {hero.body[0]} {hero.body[1]}
         </p>
         <a href={hero.cta.href} className="btn btn--light" data-reveal style={{ transitionDelay: "480ms" }}>
@@ -60,11 +60,11 @@ export function Hero() {
 export function Intro() {
   return (
     <section className="about" id="about">
-      <div className="about__left" data-reveal>
-        <p className="lead">{intro.columns[0]}</p>
+      <div className="about__left">
+        <p className="lead" data-lines>{intro.columns[0]}</p>
       </div>
       <div className="about__right">
-        <p className="body-copy" data-reveal>
+        <p className="body-copy" data-lines>
           {intro.columns[1]}
         </p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -89,7 +89,7 @@ export function Experience() {
         <h2 className="h2" data-split>
           {experienceHead.title}
         </h2>
-        <p className="lead" data-reveal>
+        <p className="lead" data-lines>
           {experienceHead.body}
         </p>
       </div>
@@ -101,7 +101,7 @@ export function Experience() {
               <h3 className="zig__title" data-split>
                 {row.title}
               </h3>
-              <p className="small-copy" data-reveal style={{ transitionDelay: "120ms" }}>
+              <p className="small-copy" data-lines style={{ ["--d" as string]: "120ms" }}>
                 {row.body}
               </p>
             </div>
@@ -117,7 +117,7 @@ export function Expertise() {
   return (
     <section className="expertise">
       <div className="expertise__head">
-        <p className="eyebrow" data-reveal>{expertise.eyebrow}</p>
+        <p className="eyebrow" data-lines>{expertise.eyebrow}</p>
         <h2 className="h2" data-split>{expertise.title}</h2>
       </div>
       <div className="expertise__grid">
@@ -128,7 +128,7 @@ export function Expertise() {
               <img src={asset(item.icon)} alt="" width={32} height={32} />
             </span>
             <h3>{item.name}</h3>
-            <p>{item.body}</p>
+            <p data-lines style={{ ["--d" as string]: `${(i % 3) * 80 + 140}ms` }}>{item.body}</p>
           </div>
         ))}
       </div>
@@ -141,14 +141,14 @@ export function Process() {
     <section className="cards-section">
       <div className="section-head">
         <h2 className="h2" data-split>{process.title}</h2>
-        <p className="lead" data-reveal>{process.body}</p>
+        <p className="lead" data-lines>{process.body}</p>
       </div>
       <ol className="cards cards--4">
         {process.steps.map((s, i) => (
           <li key={s.name} className="card" data-reveal style={{ transitionDelay: `${i * 80}ms` }}>
             <div className="card__media card__media--step" data-crop style={{ ["--d" as string]: `${i * 90}ms` }} />
             <h3 className="h3">{s.name}</h3>
-            <p className="small-copy">{s.body}</p>
+            <p className="small-copy" data-lines style={{ ["--d" as string]: `${i * 80 + 140}ms` }}>{s.body}</p>
           </li>
         ))}
       </ol>
@@ -177,7 +177,7 @@ export function Cta() {
       <div className="cta" data-reveal>
         <div className="cta__text">
           <h2 className="h2" data-split>{cta.title}</h2>
-          <p className="lead">{cta.body}</p>
+          <p className="lead" data-lines>{cta.body}</p>
           <a href={cta.button.href} className="btn btn--light">
             <span className="btn__label">{cta.button.label}</span>
             <Arrow />
