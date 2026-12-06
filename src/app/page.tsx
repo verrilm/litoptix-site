@@ -4,7 +4,6 @@ import Nav from "@/components/Nav";
 import CaseStudies from "@/components/CaseStudies";
 import Services from "@/components/Services";
 import {
-  Cta,
   Experience,
   Expertise,
   Faq,
@@ -29,7 +28,6 @@ export default function Home() {
         <Expertise />
         <Process />
         <Faq />
-        <Cta />
       </main>
       <Footer />
     </>

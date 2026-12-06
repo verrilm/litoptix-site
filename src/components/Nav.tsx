@@ -17,6 +17,27 @@ const lock = (on: boolean) => {
 export default function Nav() {
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
+  const [dark, setDark] = useState(false);
+
+  // over the dark footer the bar turns dark too (after Harvey)
+  useEffect(() => {
+    const foot = document.querySelector(".footer");
+    if (!foot) return;
+    let io: IntersectionObserver | null = null;
+    const watch = () => {
+      io?.disconnect();
+      io = new IntersectionObserver(([e]) => setDark(e.isIntersecting), {
+        rootMargin: `0px 0px -${Math.max(0, window.innerHeight - 72)}px 0px`,
+      });
+      io.observe(foot);
+    };
+    watch();
+    window.addEventListener("resize", watch);
+    return () => {
+      io?.disconnect();
+      window.removeEventListener("resize", watch);
+    };
+  }, []);
 
   useEffect(() => {
     const hero = document.querySelector(".hero");
@@ -57,7 +78,7 @@ export default function Nav() {
 
   return (
     <>
-      <header className={`nav ${solid ? "nav--solid" : ""} ${open ? "nav--open" : ""}`}>
+      <header className={`nav ${solid && !dark ? "nav--solid" : ""} ${dark ? "nav--dark" : ""} ${open ? "nav--open" : ""}`}>
         <a href="#top" className="nav__logo" aria-label="LitOptix home" onClick={open ? closeForLink : undefined}>
           <LogoMark id="nav" />
         </a>

@@ -9,9 +9,10 @@ import {
   intro,
   nav,
   process,
+  services,
 } from "@/content";
 import { asset } from "@/asset";
-import LogoMark from "./LogoMark";
+import { EYE_BOTTOM, EYE_TOP, PUPIL } from "./LogoMark";
 import Arrow from "./Arrow";
 import FaqItem from "./FaqItem";
 
@@ -180,57 +181,62 @@ export function Faq() {
   );
 }
 
-export function Cta() {
+/** Eye icon on its own, as the footer monogram (Harvey uses its "H" here). */
+function EyeMark({ className }: { className?: string }) {
   return (
-    <section className="cta-wrap" id="contact">
-      <div className="cta" data-reveal>
-        <div className="cta__text">
-          <h2 className="h2" data-split>{cta.title}</h2>
-          <p className="lead" data-lines>{cta.body}</p>
-          <a href={cta.button.href} className="btn btn--light">
-            <span className="btn__label">{cta.button.label}</span>
-            <Arrow />
-          </a>
-        </div>
-        <div className="cta__mark" aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset("/images/eye-icon.png")} alt="" width={240} height={240} data-crop />
-        </div>
-      </div>
-    </section>
+    <svg className={className} viewBox="1522 342 498 498" aria-hidden fill="currentColor">
+      <path d={EYE_TOP} />
+      <path d={EYE_BOTTOM} />
+      <circle cx={PUPIL.cx} cy={PUPIL.cy} r={PUPIL.r} />
+    </svg>
   );
 }
 
+/** One dark closing block, after Harvey: call to action, divider, monogram, link columns, legal line. */
 export function Footer() {
   const cols = [
-    { title: "Services", links: ["Trial Exhibits", "Courtroom Technology", "Litigation Graphics", "Trial Strategy", "3D Animation"] },
-    { title: "Company", links: nav.links.map((l) => l.label) },
+    { title: "Services", links: services.items.map((s) => ({ label: s.name, href: "#services" })) },
+    { title: "Company", links: nav.links.map((l) => ({ label: l.label, href: l.href })) },
+    {
+      title: "Contact",
+      links: [
+        { label: footer.email, href: `mailto:${footer.email}` },
+        { label: footer.phone, href: footer.phoneHref },
+      ],
+      note: footer.location,
+    },
   ];
   return (
-    <footer className="footer">
+    <footer className="footer" id="contact">
+      <div className="footer__cta">
+        <h2 className="footer__title h2" data-split>
+          {cta.title}
+        </h2>
+        <p className="footer__lead" data-lines>
+          {cta.body}
+        </p>
+        <a href={cta.button.href} className="footer__btn">
+          {cta.button.label}
+        </a>
+      </div>
+
+      <EyeMark className="footer__mark" />
+
       <div className="footer__cols">
         {cols.map((c) => (
-          <div key={c.title}>
-            <p className="footer__title">{c.title}</p>
+          <div key={c.title} className="footer__col">
+            <p className="footer__label">{c.title}</p>
             {c.links.map((l) => (
-              <a key={l} href={c.title === "Company" ? nav.links.find((n) => n.label === l)?.href : "#services"}>
-                {l}
+              <a key={l.label} href={l.href}>
+                {l.label}
               </a>
             ))}
+            {"note" in c && c.note && <span className="footer__note">{c.note}</span>}
           </div>
         ))}
-        <div>
-          <p className="footer__title">Contact</p>
-          <a href={`mailto:${footer.email}`}>{footer.email}</a>
-          <a href={footer.phoneHref}>{footer.phone}</a>
-          <span>{footer.location}</span>
-        </div>
       </div>
-      <LogoMark id="footer" className="footer__mark" />
-      <div className="footer__legal">
-        <span>© 2026 LitOptix. All rights reserved.</span>
-        <span>Trial presentation · Litigation graphics · Courtroom technology</span>
-      </div>
+
+      <p className="footer__legal">© 2026 LitOptix. All rights reserved.</p>
     </footer>
   );
 }
