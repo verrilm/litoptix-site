@@ -9,7 +9,17 @@ const satoshi = localFont({
   display: "swap",
 });
 
+// Icons live in public/ and need the deploy base path (GitHub Pages serves the site under /litoptix-site).
+const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export const metadata: Metadata = {
+  icons: {
+    icon: [
+      { url: `${base}/icon.svg`, type: "image/svg+xml" },
+      { url: `${base}/icon-512.png`, type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: `${base}/apple-touch-icon.png`, sizes: "180x180" }],
+  },
   title: "LitOptix | Trial Presentation & Litigation Graphics",
   description:
     "Trial presentation, litigation graphics, 3D animation and courtroom technology for high-stakes litigation.",

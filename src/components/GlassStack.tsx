@@ -10,25 +10,22 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { EYE_BOTTOM, EYE_DX, EYE_DY, EYE_TOP, PTIX_DX, PUPIL, VB } from "./LogoMark";
+import { LIT_PATH, PTIX_PATH } from "./logoPaths";
 
 export type StackState = {
   /** continuous step: 0..N layers, N = lid, then the finale */
   steps: number;
-  /** 0..1 progress of the finale */
+  /** 0..1 progress of the finale (the shell encapsulating the stack) */
   finale: number;
-  /** on-screen size of the logo eye's opening, in CSS px */
-  openW: number;
-  openH: number;
-  /** offset of the eye's centre from the canvas centre, in CSS px */
-  eyeDx: number;
-  eyeDy: number;
 };
 
 /**
  * Scroll-driven stack of square frosted-glass slabs, one per service. Each slab carries an
  * etched drawing of what that layer does; the lid is etched with the LitOptix eye.
- * Finale: the finished stack shrinks to fit the opening of the LitOptix eye (an SVG overlay
- * drawn by the parent), becoming the logo's pupil.
+ * Finale: a frosted glass shell grows down from the top and encapsulates the whole stack;
+ * the LitOptix wordmark appears on its top face, then the shell clears a little so the
+ * etched layers read through it.
  * The parent writes `state` on scroll; the canvas renders only when it changes.
  */
 
@@ -175,7 +172,11 @@ function Slab({
     if (ink.current) {
       const newest = Math.min(Math.floor(steps), total - 1);
       const closed = clamp01(steps - (total - 1));
-      ink.current.opacity = lid ? t * 0.85 : t * (index === newest ? 0.9 : 0.22) * (1 - closed * 0.7);
+      // etchings soften as the shell closes; the lid's eye gives way to the wordmark on the shell
+      const shell = clamp01((state.current?.finale ?? 0) * 1.6);
+      ink.current.opacity = lid
+        ? t * 0.85 * (1 - shell)
+        : t * (index === newest ? 0.9 : 0.22) * (1 - closed * 0.7);
     }
   });
 
@@ -212,64 +213,102 @@ function Slab({
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-function Stack({ state, labels }: { state: RefObject<StackState>; labels: string[] }) {
-  const g = useRef<THREE.Group>(null);
-  const { pointer, camera, invalidate, size } = useThree();
-  const total = labels.length + 1;
-  const top = (total - 1) * GAP + THICK * 1.5; // height of the finished stack
-  const corners = useMemo(() => {
-    const h = SIZE / 2;
-    const pts: THREE.Vector3[] = [];
-    for (const x of [-h, h]) for (const y of [-THICK / 2, top]) for (const z of [-h, h]) pts.push(new THREE.Vector3(x, y, z));
-    return pts;
-  }, [top]);
-  const v = useMemo(() => new THREE.Vector3(), []);
-  const m = useMemo(() => new THREE.Matrix4(), []);
+/** The LitOptix wordmark drawn into a texture from the logo's own outlines. */
+function wordmarkTexture() {
+  const s = 2048;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = s;
+  const c = canvas.getContext("2d")!;
+  const k = (s * 0.72) / VB.w;
+  c.fillStyle = INK;
+  c.translate((s - VB.w * k) / 2, (s - VB.h * k) / 2);
+  c.scale(k, k);
+  c.translate(-VB.x, -VB.y);
+  c.fill(new Path2D(LIT_PATH));
+  c.save(); c.translate(PTIX_DX, 0); c.fill(new Path2D(PTIX_PATH)); c.restore();
+  c.save(); c.translate(EYE_DX, EYE_DY);
+  c.fill(new Path2D(EYE_TOP)); c.fill(new Path2D(EYE_BOTTOM));
+  c.beginPath(); c.arc(PUPIL.cx, PUPIL.cy, PUPIL.r, 0, Math.PI * 2); c.fill();
+  c.restore();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
 
-  useFrame((_, delta) => {
+/** Frosted shell that grows down over the stack and encapsulates it. */
+function Shell({ state, height }: { state: RefObject<StackState>; height: number }) {
+  const g = useRef<THREE.Group>(null);
+  const mat = useRef<THREE.MeshPhysicalMaterial>(null);
+  const ink = useRef<THREE.MeshBasicMaterial>(null);
+  const texture = useMemo(() => wordmarkTexture(), []);
+  const H = height + 0.22;
+  const bottom = -THICK / 2 - 0.08;
+  const topY = bottom + H;
+
+  useFrame(() => {
     const grp = g.current;
     if (!grp) return;
-    const s = state.current;
-    // the stack finishes shrinking before the eye closes around it
-    const f = easeInOut(clamp01((s?.finale ?? 0) / 0.45));
-    const dt = Math.min(delta, 1 / 30);
+    const f = clamp01(state.current?.finale ?? 0);
+    const grow = easeInOut(clamp01(f / 0.6));
+    grp.visible = f > 0.001;
+    // grows downward from the top of the stack, widening slightly as it closes around it
+    const sy = Math.max(0.04, grow);
+    grp.scale.set(0.94 + 0.06 * grow, sy, 0.94 + 0.06 * grow);
+    grp.position.y = topY - (H * sy) / 2;
+    // heavily frosted while it closes, then clears a little so the layers read through
+    const clear = easeInOut(clamp01((f - 0.65) / 0.35));
+    if (mat.current) mat.current.roughness = 0.32 - 0.16 * clear;
+    if (ink.current) ink.current.opacity = 0.9 * easeInOut(clamp01((f - 0.45) / 0.35));
+  });
 
-    // Before the finale the camera frames the stack as before; in the finale it looks at the
-    // stack's centre (which then sits at the screen centre, inside the logo's eye).
-    const p = clamp01((s?.steps ?? 0) / total);
-    const pointerAmt = 1 - f;
-    const ty = Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08 * pointerAmt;
-    const tx = pointer.y * -0.03 * pointerAmt;
+  return (
+    <group ref={g}>
+      <RoundedBox args={[SIZE * 1.1, H, SIZE * 1.1]} radius={0.16} smoothness={6}>
+        <MeshTransmissionMaterial
+          ref={mat as never}
+          samples={6}
+          resolution={256}
+          thickness={0.35}
+          roughness={0.32}
+          ior={1.2}
+          chromaticAberration={0.015}
+          anisotropicBlur={0.1}
+          distortion={0}
+          clearcoat={1}
+          clearcoatRoughness={0.25}
+          envMapIntensity={0.55}
+          color="#ffffff"
+          attenuationColor="#ffffff"
+          attenuationDistance={40}
+        />
+      </RoundedBox>
+      {/* the wordmark on the top face, turned to read level from the camera */}
+      <mesh position={[0, H / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]}>
+        <planeGeometry args={[SIZE * 1.02, SIZE * 1.02]} />
+        <meshBasicMaterial ref={ink} map={texture} transparent depthWrite={false} toneMapped={false} opacity={0} />
+      </mesh>
+    </group>
+  );
+}
+
+function Stack({ state, labels }: { state: RefObject<StackState>; labels: string[] }) {
+  const g = useRef<THREE.Group>(null);
+  const { pointer, camera, invalidate } = useThree();
+  const total = labels.length + 1;
+  const top = (total - 1) * GAP + THICK * 1.5; // height of the finished stack
+
+  useFrame((_, delta) => {
+    camera.lookAt(0, 0.95, 0);
+    const grp = g.current;
+    if (!grp) return;
+    const dt = Math.min(delta, 1 / 30);
+    const p = clamp01((state.current?.steps ?? 0) / total);
+    const ty = Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08;
+    const tx = pointer.y * -0.03;
     const r = grp.rotation;
     r.y = THREE.MathUtils.damp(r.y, ty, 5, dt);
     r.x = THREE.MathUtils.damp(r.x, tx, 5, dt);
-
-    // Fit: measure the stack's on-screen box at scale 1, then shrink it into the eye's opening.
-    let k = 1;
-    if (f > 0 && s && s.openH > 0) {
-      grp.scale.setScalar(1);
-      grp.updateMatrixWorld();
-      camera.lookAt(0, top / 2, 0);
-      camera.updateMatrixWorld();
-      m.copy(grp.matrixWorld);
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      for (const c of corners) {
-        v.copy(c).applyMatrix4(m).project(camera);
-        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
-      }
-      const wPx = ((x1 - x0) / 2) * size.width;
-      const hPx = ((y1 - y0) / 2) * size.height;
-      k = Math.min((s.openH * 0.98) / hPx, (s.openW * 0.74) / wPx, 1);
-    }
-    const scale = 1 + (k - 1) * f;
-    grp.scale.setScalar(scale);
-    const lookY = THREE.MathUtils.lerp(0.95, (top / 2) * scale, f);
-    camera.lookAt(0, lookY, 0);
-    // slide the rendered view so the stack lands in the eye (the logo is centred, the eye isn't)
-    const cam = camera as THREE.PerspectiveCamera;
-    if (f > 0 && s) cam.setViewOffset(size.width, size.height, -s.eyeDx * f, -s.eyeDy * f, size.width, size.height);
-    else if (cam.view?.enabled) cam.clearViewOffset();
-
     if (Math.abs(r.y - ty) > 2e-3 || Math.abs(r.x - tx) > 2e-3) invalidate();
   });
 
@@ -286,7 +325,8 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
         />
       ))}
       <Slab index={labels.length} total={total} state={state} draw={drawEye} label="" lid />
-      <ContactShadows position={[0, -0.12, 0]} opacity={0.28} scale={10} blur={2.8} far={3} resolution={256} />
+      <Shell state={state} height={top} />
+      <ContactShadows position={[0, -0.14, 0]} opacity={0.28} scale={10} blur={2.8} far={3} resolution={256} />
     </group>
   );
 }
