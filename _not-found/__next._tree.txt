@@ -1,4 +1,4 @@
-:HL["/litoptix-site/_next/static/chunks/0ro2sd4osmb53.css","style"]
+:HL["/litoptix-site/_next/static/chunks/0sbxme102v55v.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"EXiUBJXmjGbpoTGYlhNTy","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"RKGmQidx6g1iE0V-fLj_Z","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
