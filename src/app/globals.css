@@ -544,6 +544,8 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   .nav__logo svg { width: 108px; }
   .about { grid-template-columns: 1fr; }
   .about__left { align-self: start; }
+  /* phone: a small portrait photo on the right, not a full-screen image */
+  .about__photo { width: 38%; height: auto; aspect-ratio: 3 / 4; align-self: flex-end; }
   .cards--3, .cards--4 { grid-template-columns: 1fr; }
   .zig { grid-template-columns: 1fr; gap: 20px; }
   .zig__text, .zig--flip .zig__text { order: 0; padding-left: 0; }
