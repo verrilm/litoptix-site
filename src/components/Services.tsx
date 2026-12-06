@@ -18,7 +18,7 @@ const ITEMS = services.items;
 const N = ITEMS.length;
 // N service layers, the lid, the finale (a frosted shell encapsulating the stack), a short dwell.
 const FINALE_START = N + 1.1;
-const FINALE_LEN = 1.1;
+const FINALE_LEN = 1.7;
 const STEPS = FINALE_START + FINALE_LEN + 0.4;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

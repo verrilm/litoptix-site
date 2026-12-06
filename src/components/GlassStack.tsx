@@ -10,6 +10,8 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
+import { EYE_BOTTOM, EYE_TOP } from "./LogoMark";
 
 export type StackState = {
   /** continuous step: 0..N layers, N = lid, then the finale */
@@ -144,12 +146,15 @@ function Slab({
   draw,
   label,
   lid,
+  keys,
 }: {
   index: number;
   total: number;
   state: RefObject<StackState>;
   draw: Draw;
   label: string;
+  /** raised glass sub-tiles on the slab's top face, one per label */
+  keys?: string[];
   lid?: boolean;
 }) {
   const group = useRef<THREE.Group>(null);
@@ -200,11 +205,108 @@ function Slab({
         <planeGeometry args={[SIZE * 0.96, SIZE * 0.96]} />
         <meshBasicMaterial ref={ink} map={texture} transparent depthWrite={false} toneMapped={false} />
       </mesh>
+      {keys && <Keys labels={keys} y={(lid ? THICK * 0.75 : THICK / 2) + 0.004} />}
     </group>
   );
 }
 
+// Litigation Graphics carries raised sub-tiles: the deliverables it produces.
+const GRAPHICS = 2;
+const GRAPHICS_KEYS = [
+  "Timelines",
+  "Chronologies",
+  "Medical Illustration",
+  "3D Animation",
+  "Accident Reconstruction",
+  "Financial Charts",
+  "Technical Diagrams",
+  "Demonstratives",
+  "Callouts",
+];
+
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** One label per key, drawn on its top face. */
+function keyTexture(text: string, family: string) {
+  const s = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = s;
+  const c = canvas.getContext("2d")!;
+  c.fillStyle = INK;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = `500 30px ${family}`;
+  const words = text.split(" ");
+  const lines = words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")] : [text];
+  lines.forEach((l, i) => c.fillText(l, s / 2, s / 2 + (i - (lines.length - 1) / 2) * 34));
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** Raised glass sub-tiles in a 3 × 3 grid (cheap shared transmission, not per-key buffers). */
+function Keys({ labels, y }: { labels: string[]; y: number }) {
+  const n = 3;
+  const pad = SIZE * 0.07;
+  const gap = SIZE * 0.035;
+  const k = (SIZE - pad * 2 - gap * (n - 1)) / n;
+  const textures = useMemo(() => {
+    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    return labels.map((l) => keyTexture(l, family));
+  }, [labels]);
+  const h = 0.075;
+  return (
+    <group position={[0, y, 0]}>
+      {labels.slice(0, n * n).map((label, i) => {
+        const x = -SIZE / 2 + pad + k / 2 + (i % n) * (k + gap);
+        const z = -SIZE / 2 + pad + k / 2 + Math.floor(i / n) * (k + gap);
+        return (
+          <group key={label} position={[x, h / 2, z]}>
+            <RoundedBox args={[k, h, k]} radius={0.03} smoothness={3}>
+              <meshPhysicalMaterial
+                color="#f4f5f6"
+                transmission={1}
+                thickness={0.25}
+                roughness={0.22}
+                ior={1.4}
+                clearcoat={1}
+                clearcoatRoughness={0.1}
+              />
+            </RoundedBox>
+            <mesh position={[0, h / 2 + 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[k * 0.9, k * 0.9]} />
+              <meshBasicMaterial map={textures[i]} transparent depthWrite={false} toneMapped={false} />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** The LitOptix eye as a solid (extruded) object, for setting inside the glowing shell. */
+function useEyeGeometry(width: number) {
+  return useMemo(() => {
+    const loader = new SVGLoader();
+    const data = loader.parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${EYE_TOP}"/><path d="${EYE_BOTTOM}"/></svg>`);
+    const shapes = data.paths.flatMap((p) => SVGLoader.createShapes(p));
+    const pupil = new THREE.Shape();
+    pupil.absarc(1771.5, 591.5, 105.5, 0, Math.PI * 2, false);
+    shapes.push(pupil);
+    const geo = new THREE.ExtrudeGeometry(shapes, { depth: 12, bevelEnabled: true, bevelThickness: 2, bevelSize: 1.5, bevelSegments: 2, curveSegments: 32 });
+    geo.translate(-1771, -591, 0);
+    const k = width / 498;
+    geo.scale(k, -k, k); // svg y runs down
+    return geo;
+  }, [width]);
+}
+
+const WHITE = new THREE.Color("#ffffff");
+const TINT = new THREE.Color("#cbd1d9"); // cool grey glass after the tint change
+const METAL = new THREE.Color("#8a9098"); // the eye while the shell is milky
+const METAL_SIDE = new THREE.Color("#6c7179");
+const TINT_SIDE = new THREE.Color("#7f8690");
 
 /**
  * The lid morphs into a frosted shell: from the lid's own size and position it grows down
@@ -214,6 +316,11 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t 
 function Shell({ state, layers }: { state: RefObject<StackState>; layers: number }) {
   const g = useRef<THREE.Group>(null);
   const mat = useRef<THREE.MeshPhysicalMaterial>(null);
+  const decal = useRef<THREE.MeshBasicMaterial>(null);
+  const eyeMat = useRef<THREE.MeshBasicMaterial>(null);
+  const eyeGeo = useEyeGeometry(SIZE * 0.38);
+  const eyeSide = useRef<THREE.MeshBasicMaterial>(null);
+  const eye = useRef<THREE.Mesh>(null);
   const texture = useMemo(() => {
     const family = getComputedStyle(document.body).fontFamily || "sans-serif";
     return etching(drawEye, "", family);
@@ -231,16 +338,34 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
     const grp = g.current;
     if (!grp) return;
     const f = clamp01(state.current?.finale ?? 0);
-    const m = easeInOut(clamp01(f / 0.6));
+    // phases (from the reference): the lid grows into the shell (0–0.4) and turns luminous,
+    // milky white, hiding the layers, with the eye inside in metallic grey; then the tint
+    // shifts (0.62–0.95) to clearer, cooler grey glass, the layers read through, the eye turns white.
+    const m = easeInOut(clamp01(f / 0.4));
     grp.visible = f > 0.001;
     const top = THREE.MathUtils.lerp(lidTop, endTop, m);
     const bottom = THREE.MathUtils.lerp(lidBottom, endBottom, m);
     const xz = THREE.MathUtils.lerp(SIZE / W, 1, m);
     grp.scale.set(xz, (top - bottom) / H, xz);
     grp.position.y = (top + bottom) / 2;
-    // lid frost → milky shell → clears a little so the layers read through
-    const clear = easeInOut(clamp01((f - 0.65) / 0.35));
-    if (mat.current) mat.current.roughness = THREE.MathUtils.lerp(0.26, 0.32, m) - 0.16 * clear;
+    const milky = easeInOut(clamp01((f - 0.25) / 0.25));
+    const tint = easeInOut(clamp01((f - 0.62) / 0.33));
+    if (mat.current) {
+      mat.current.roughness = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.26, 0.4, milky), 0.19, tint);
+      mat.current.emissiveIntensity = 0.4 * milky * (1 - tint);
+      mat.current.color.lerpColors(WHITE, TINT, tint);
+    }
+    if (decal.current) decal.current.opacity = 0.85 * (1 - milky);
+    if (eyeMat.current) {
+      eyeMat.current.opacity = milky;
+      eyeMat.current.color.lerpColors(METAL, WHITE, tint);
+    }
+    // crisp at the surface while milky (embossed), then it sinks into the glass with the tint
+    if (eye.current) eye.current.position.y = H / 2 + 0.012 - 0.075 * tint;
+    if (eyeSide.current) {
+      eyeSide.current.opacity = milky;
+      eyeSide.current.color.lerpColors(METAL_SIDE, TINT_SIDE, tint);
+    }
   });
 
   return (
@@ -260,6 +385,8 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
           clearcoatRoughness={0.25}
           envMapIntensity={0.55}
           color="#ffffff"
+          emissive="#ffffff"
+          emissiveIntensity={0}
           attenuationColor="#ffffff"
           attenuationDistance={40}
         />
@@ -267,7 +394,13 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
       {/* the lid's etched eye, carried on the shell's top face */}
       <mesh position={[0, H / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]} scale={0.72}>
         <planeGeometry args={[SIZE * 0.96, SIZE * 0.96]} />
-        <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} opacity={0.85} />
+        <meshBasicMaterial ref={decal} map={texture} transparent depthWrite={false} toneMapped={false} opacity={0.85} />
+      </mesh>
+      {/* glow phase: the eye as a solid white object just under the frosted top */}
+      <mesh ref={eye} geometry={eyeGeo} position={[0, H / 2 + 0.012, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]}>
+        {/* face is pure white; the extruded sides are grey so the eye reads as a solid shape */}
+        <meshBasicMaterial attach="material-0" ref={eyeMat} color="#ffffff" transparent opacity={0} toneMapped={false} />
+        <meshBasicMaterial attach="material-1" ref={eyeSide} color="#8d939c" transparent opacity={0} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -300,8 +433,9 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
           index={i}
           total={total}
           state={state}
-          draw={DRAWINGS[i % DRAWINGS.length]}
+          draw={i === GRAPHICS ? () => {} : DRAWINGS[i % DRAWINGS.length]}
           label={`0${i + 1}  ${label}`}
+          keys={i === GRAPHICS ? GRAPHICS_KEYS : undefined}
         />
       ))}
       <Slab index={labels.length} total={total} state={state} draw={drawEye} label="" lid />
