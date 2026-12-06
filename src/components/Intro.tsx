@@ -12,6 +12,8 @@ import LogoMark, { EYE, EYE_CENTER, VB } from "./LogoMark";
  * 4. The white screen slides down while the logo turns white and settles into the nav.
  */
 
+const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
 const pageLoaded = () =>
   new Promise<void>((resolve) => {
     const done = () => (document.fonts?.ready ?? Promise.resolve()).then(() => resolve());
@@ -73,9 +75,15 @@ export default function Intro() {
     gsap.set(fill, { attr: { y: EYE.y + EYE.size, height: 0 } });
 
     // Counter on the right follows the fill: 000% → 100%.
+    // Each digit is a 0-9 strip that rolls to its value (odometer), so numbers slide rather than flick.
+    const strips = Array.from(count.current?.querySelectorAll<HTMLElement>(".odo__strip") ?? []);
+    let shown = "";
     const showCount = () => {
       const h = Number(fill.getAttribute("height")) || 0;
-      if (count.current) count.current.textContent = `${String(Math.round((h / EYE.size) * 100)).padStart(3, "0")}%`;
+      const v = String(Math.round((h / EYE.size) * 100)).padStart(3, "0");
+      if (v === shown) return;
+      shown = v;
+      strips.forEach((el, i) => (el.style.transform = `translateY(${-Number(v[i]) * 10}%)`));
     };
 
     // The fill always takes at least ~0.7 s, so it reads as loading even on a fast connection.
@@ -151,7 +159,18 @@ export default function Intro() {
           <span ref={label}>Loading...</span>
         </span>
         <span className="loader__mask">
-          <span ref={count}>000%</span>
+          <span ref={count} className="odo" aria-label="Loading progress">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="odo__digit">
+                <span className="odo__strip">
+                  {DIGITS.map((d) => (
+                    <span key={d}>{d}</span>
+                  ))}
+                </span>
+              </span>
+            ))}
+            <span>%</span>
+          </span>
         </span>
       </div>
       <LogoMark ref={logo} id="intro" animated className="loader__logo" />

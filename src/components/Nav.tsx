@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import LogoMark from "./LogoMark";
+import Arrow from "./Arrow";
 import { nav } from "@/content";
 
 /** Transparent over the hero; becomes a light bar once the hero has scrolled past. */
@@ -31,10 +32,8 @@ export default function Nav() {
         ))}
       </nav>
       <a href="#contact" className="btn btn--nav">
-        Book a consultation
-        <span className="btn__arrow" aria-hidden>
-          →
-        </span>
+        <span className="btn__label">Book a consultation</span>
+        <Arrow />
       </a>
     </header>
   );

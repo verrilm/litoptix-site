@@ -18,7 +18,7 @@ export const hero = {
     "manage the most critical and complex legal proceedings at the highest echelon.",
   ],
   cta: { label: "Schedule a Case Consultation", href: "#contact" },
-  // Looping hero film (placeholder AI clips for testing): war room → board review → back.
+  // Looping hero film (placeholder AI clips for testing): war room, hard cut to board review, loop.
   // Swap the files in public/video/ to replace it; keep it muted, under ~8 MB.
   video: { mp4: "/video/hero.mp4", poster: "/video/hero-poster.jpg" } as null | { mp4: string; poster: string },
 };

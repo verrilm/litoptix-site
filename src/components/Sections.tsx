@@ -12,14 +12,9 @@ import {
 } from "@/content";
 import { asset } from "@/asset";
 import LogoMark from "./LogoMark";
+import Arrow from "./Arrow";
 
-function Arrow() {
-  return (
-    <span className="btn__arrow" aria-hidden>
-      →
-    </span>
-  );
-}
+
 
 export function Hero() {
   return (
@@ -39,20 +34,20 @@ export function Hero() {
       )}
       <div className="hero__shade" />
       <div className="hero__content">
-        <span className="badge">
+        <span className="badge" data-reveal style={{ transitionDelay: "0ms" }}>
           <span className="badge__dot" aria-hidden />
           {hero.badge}
         </span>
-        <h1 className="display">
+        <h1 className="display" data-split style={{ ["--d" as string]: "80ms" }}>
           {hero.title[0]}
           <br />
           {hero.title[1]}
         </h1>
-        <p className="hero__body">
+        <p className="hero__body" data-reveal style={{ transitionDelay: "380ms" }}>
           {hero.body[0]} {hero.body[1]}
         </p>
-        <a href={hero.cta.href} className="btn btn--light">
-          {hero.cta.label}
+        <a href={hero.cta.href} className="btn btn--light" data-reveal style={{ transitionDelay: "480ms" }}>
+          <span className="btn__label">{hero.cta.label}</span>
           <Arrow />
         </a>
       </div>
@@ -88,9 +83,9 @@ export function Intro() {
 export function Experience() {
   return (
     <section className="cards-section" id="experience">
-      <div className="section-head" data-reveal>
-        <h2 className="h2">{experienceHead.title}</h2>
-        <p className="lead">{experienceHead.body}</p>
+      <div className="section-head">
+        <h2 className="h2" data-split>{experienceHead.title}</h2>
+        <p className="lead" data-reveal>{experienceHead.body}</p>
       </div>
       <div className="cards cards--3">
         {experience.map((c, i) => (
@@ -109,9 +104,9 @@ export function Experience() {
 export function Expertise() {
   return (
     <section className="expertise">
-      <div className="expertise__head" data-reveal>
-        <p className="eyebrow">{expertise.eyebrow}</p>
-        <h2 className="h2">{expertise.title}</h2>
+      <div className="expertise__head">
+        <p className="eyebrow" data-reveal>{expertise.eyebrow}</p>
+        <h2 className="h2" data-split>{expertise.title}</h2>
       </div>
       <div className="expertise__grid">
         {expertise.items.map((item, i) => (
@@ -132,9 +127,9 @@ export function Expertise() {
 export function Process() {
   return (
     <section className="cards-section">
-      <div className="section-head" data-reveal>
-        <h2 className="h2">{process.title}</h2>
-        <p className="lead">{process.body}</p>
+      <div className="section-head">
+        <h2 className="h2" data-split>{process.title}</h2>
+        <p className="lead" data-reveal>{process.body}</p>
       </div>
       <ol className="cards cards--4">
         {process.steps.map((s, i) => (
@@ -152,7 +147,7 @@ export function Process() {
 export function Faq() {
   return (
     <section className="faq">
-      <h2 className="h2" data-reveal>
+      <h2 className="h2" data-split>
         FAQs
       </h2>
       <div className="faq__list">
@@ -175,10 +170,10 @@ export function Cta() {
     <section className="cta-wrap" id="contact">
       <div className="cta" data-reveal>
         <div className="cta__text">
-          <h2 className="h2">{cta.title}</h2>
+          <h2 className="h2" data-split>{cta.title}</h2>
           <p className="lead">{cta.body}</p>
           <a href={cta.button.href} className="btn btn--light">
-            {cta.button.label}
+            <span className="btn__label">{cta.button.label}</span>
             <Arrow />
           </a>
         </div>

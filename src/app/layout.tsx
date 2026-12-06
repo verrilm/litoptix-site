@@ -4,19 +4,9 @@ import "./globals.css";
 
 // Satoshi, the typeface used throughout the Figma file (self-hosted from Fontshare).
 const satoshi = localFont({
-  src: [
-    { path: "./fonts/Satoshi-Regular.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/Satoshi-Medium.woff2", weight: "500", style: "normal" },
-  ],
+  src: [{ path: "./fonts/Satoshi-Variable.woff2", weight: "300 900", style: "normal" }],
   variable: "--font-satoshi",
   display: "swap",
-});
-
-// Geist is the typeface of the LitOptix wordmark (used by the animated intro logo).
-const geist = localFont({
-  src: [{ path: "./fonts/Geist-Regular.woff2", weight: "400", style: "normal" }],
-  variable: "--font-geist",
-  display: "block",
 });
 
 export const metadata: Metadata = {
@@ -27,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${satoshi.variable} ${geist.variable}`}>
+    <html lang="en" className={satoshi.variable}>
       <body>{children}</body>
     </html>
   );

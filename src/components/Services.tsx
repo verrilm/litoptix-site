@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { services } from "@/content";
+import Arrow from "./Arrow";
 
 const GlassStack = dynamic(() => import("./GlassStack"), { ssr: false });
 
@@ -24,6 +25,8 @@ export default function Services() {
   const progress = useRef(0);
   const [active, setActive] = useState(0);
   const bar = useRef<HTMLSpanElement>(null);
+  const pills = useRef<(HTMLButtonElement | null)[]>([]);
+  const rects = useRef<DOMRect[]>([]);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
 
   useEffect(() => {
@@ -60,6 +63,32 @@ export default function Services() {
     };
   }, []);
 
+  // Morph: when the open pill changes, every pill animates from its old box to its new one
+  // (size and position), so pills expand and collapse instead of jumping.
+  useLayoutEffect(() => {
+    const els = pills.current;
+    const reduce = window.matchMedia(REDUCED).matches;
+    // stop any morph in flight first, so we measure the real new layout
+    els.forEach((el) => el?.getAnimations().forEach((a) => a.cancel()));
+    els.forEach((el, i) => {
+      if (!el) return;
+      const now = el.getBoundingClientRect();
+      const prev = rects.current[i];
+      rects.current[i] = now;
+      if (!prev || reduce) return;
+      const dx = prev.left - now.left;
+      const dy = prev.top - now.top;
+      if (!dx && !dy && prev.width === now.width && prev.height === now.height) return;
+      el.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px)`, width: `${prev.width}px`, height: `${prev.height}px` },
+          { transform: "none", width: `${now.width}px`, height: `${now.height}px` },
+        ],
+        { duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    });
+  }, [active]);
+
   const jumpTo = (i: number) => {
     const el = pin.current;
     if (!el) return;
@@ -70,8 +99,8 @@ export default function Services() {
 
   return (
     <section id="services" className="services">
-      <div className="services__intro" data-reveal>
-        <h2 className="display display--dark">{services.title}</h2>
+      <div className="services__intro">
+        <h2 className="display display--dark" data-split>{services.title}</h2>
       </div>
 
       <div
@@ -89,6 +118,9 @@ export default function Services() {
               return (
                 <li key={item.name}>
                   <button
+                    ref={(el) => {
+                      pills.current[i] = el;
+                    }}
                     type="button"
                     className={`pill ${open ? "pill--open" : ""}`}
                     onClick={() => jumpTo(i)}
@@ -126,10 +158,8 @@ export default function Services() {
       <div className="services__after" data-reveal>
         <p className="lead">{services.after}</p>
         <a href="#contact" className="btn btn--grey">
-          Schedule a Case Consultation
-          <span className="btn__arrow" aria-hidden>
-            →
-          </span>
+          <span className="btn__label">Schedule a Case Consultation</span>
+          <Arrow />
         </a>
       </div>
     </section>
