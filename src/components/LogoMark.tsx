@@ -1,66 +1,71 @@
 import type { CSSProperties, Ref } from "react";
+import { LIT_PATH, PTIX_PATH } from "./logoPaths";
 
 /**
- * The LitOptix logo rebuilt from its Figma layers ("LitOptixLogo 1", a 3983 × 1449
- * frame) so its parts can animate: LIT, the eye (two pieces with a lens-shaped
- * opening), the pupil, PTIX, and the small cut in the P.
- * Coordinates are Figma's, in px of the 3983 × 1449 frame; scale with a transform.
+ * The LitOptix logo as one SVG, in Figma's coordinates (frame "LitOptixLogo 1").
+ * Parts carry data-part so the intro can animate them:
+ * lit · ptix · eye (top + bottom pieces, same geometry as the app icon) · pupil · fill.
  */
 
-export const LOGO_W = 3983;
-export const LOGO_H = 1449;
+// Tight bounds of the wordmark in Figma coordinates.
+export const VB = { x: 477.6, y: 342, w: 3011.15, h: 507 };
 export const EYE = { x: 1522, y: 342, size: 498 };
-export const EYE_CENTER = { x: EYE.x + EYE.size / 2, y: EYE.y + EYE.size / 2 };
+export const EYE_CENTER = { x: 1771, y: 591 };
+export const PUPIL = { cx: 1771.5, cy: 591.5, r: 105.5 };
 
-// Eye pieces split from the Figma path (same curves): top piece and bottom piece.
-const TOP_PIECE =
-  "M0 0H498V142.08L446.1 123.72C389.83 107.43 322.01 97.92 249 97.92C175.99 97.92 108.17 107.43 51.9 123.72L0 142.08V0Z";
-const BOTTOM_PIECE =
-  "M498 355.92V498H0V355.92L51.9 374.28C108.17 390.57 175.99 400.08 249 400.08C322.01 400.08 389.83 390.57 446.1 374.28L498 355.92Z";
+// The eye split into its two pieces (Figma path "Vector", same as the icon).
+const EYE_TOP =
+  "M1522 342H2020V484.08L1968.1 465.72C1911.83 449.43 1844.01 439.92 1771 439.92C1697.99 439.92 1630.17 449.43 1573.9 465.72L1522 484.08V342Z";
+const EYE_BOTTOM =
+  "M2020 697.92V840H1522V697.92L1573.9 716.28C1630.17 732.57 1697.99 742.08 1771 742.08C1844.01 742.08 1911.83 732.57 1968.1 716.28L2020 697.92Z";
 
-// Parts are tagged with data-part so the intro can animate them.
 export default function LogoMark({
   ref,
-  style,
+  id,
   className,
+  style,
+  title = "LitOptix",
+  animated = false,
 }: {
-  ref?: Ref<HTMLDivElement>;
-  style?: CSSProperties;
+  ref?: Ref<SVGSVGElement>;
+  /** unique id per instance (used for the P's mask) */
+  id: string;
   className?: string;
+  style?: CSSProperties;
+  title?: string;
+  /** include the loading square used by the intro */
+  animated?: boolean;
 }) {
+  const maskId = `lo-cut-${id}`;
   return (
-    <div
+    <svg
       ref={ref}
-      className={`logomark ${className ?? ""}`}
-      style={{ width: LOGO_W, height: LOGO_H, ...style }}
-      aria-label="LitOptix"
+      className={className}
+      style={style}
+      viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
+      fill="currentColor"
       role="img"
+      aria-label={title}
+      overflow="visible"
     >
-      <span data-part="lit" className="logomark__word" style={{ left: 414.305, top: 158 }}>
-        LIT
-      </span>
-      <span data-part="ptix" className="logomark__word" style={{ left: 2096.93, top: 158 }}>
-        PTIX
-        {/* Figma's small rectangle over the P, drawn in the background colour */}
-        <i className="logomark__cut" style={{ left: 2231 - 2096.93, top: 569 - 158 }} />
-      </span>
-      <svg
-        className="logomark__eye"
-        style={{ left: EYE.x, top: EYE.y }}
-        width={EYE.size}
-        height={EYE.size}
-        viewBox="0 0 498 498"
-        overflow="visible"
-      >
-        {/* loading square: outline + fill that rises from the bottom */}
-        <rect data-part="frame" className="logomark__frame" x="0" y="0" width="498" height="498" />
-        <rect data-part="fill" x="0" y="0" width="498" height="498" />
-        <path data-part="top" d={TOP_PIECE} />
-        <path data-part="bottom" d={BOTTOM_PIECE} />
-        {/* fills the gap between the pieces until they separate */}
-        <rect data-part="seam" x="0" y="97" width="498" height="304" />
-        <circle data-part="pupil" cx="249.5" cy="249.5" r="105.5" />
-      </svg>
-    </div>
+      <defs>
+        {/* Figma's small rectangle that opens the P */}
+        <mask id={maskId} maskUnits="userSpaceOnUse" x="2000" y="300" width="1600" height="600">
+          <rect x="2000" y="300" width="1600" height="600" fill="#fff" />
+          <rect x="2231" y="569" width="36" height="165" fill="#000" />
+        </mask>
+      </defs>
+      <path data-part="lit" d={LIT_PATH} opacity={animated ? 0 : undefined} />
+      <path data-part="ptix" d={PTIX_PATH} mask={`url(#${maskId})`} opacity={animated ? 0 : undefined} />
+      {animated && (
+        <>
+          <rect data-part="track" x={EYE.x} y={EYE.y} width={EYE.size} height={EYE.size} />
+          <rect data-part="fill" x={EYE.x} y={EYE.y + EYE.size} width={EYE.size} height={0} />
+        </>
+      )}
+      <path data-part="eye-top" d={EYE_TOP} opacity={animated ? 0 : undefined} />
+      <path data-part="eye-bottom" d={EYE_BOTTOM} opacity={animated ? 0 : undefined} />
+      <circle data-part="pupil" cx={PUPIL.cx} cy={PUPIL.cy} r={PUPIL.r} opacity={animated ? 0 : undefined} />
+    </svg>
   );
 }

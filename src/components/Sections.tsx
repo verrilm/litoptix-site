@@ -1,6 +1,7 @@
 import {
   cta,
   experience,
+  experienceHead,
   expertise,
   faqs,
   footer,
@@ -10,35 +11,13 @@ import {
   process,
 } from "@/content";
 import { asset } from "@/asset";
+import LogoMark from "./LogoMark";
 
-export function Logo() {
-  // Exported from Figma layer "LitOptixLogo 1".
+function Arrow() {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className="logo" src={asset("/images/litoptix-logo.png")} alt="LitOptix" width={193} height={70} />
-  );
-}
-
-function Dot({ size }: { size: number }) {
-  return (
-    <span className="dot" style={{ width: size, height: size }} aria-hidden />
-  );
-}
-
-export function Nav() {
-  return (
-    <header className="nav">
-      <a href="#top" className="nav__logo" aria-label="LitOptix home">
-        <Logo />
-      </a>
-      <nav className="nav__links" aria-label="Main">
-        {nav.links.map((l) => (
-          <a key={l.href} href={l.href}>
-            {l.label}
-          </a>
-        ))}
-      </nav>
-    </header>
+    <span className="btn__arrow" aria-hidden>
+      →
+    </span>
   );
 }
 
@@ -46,58 +25,53 @@ export function Hero() {
   return (
     <section className="hero" id="top">
       {hero.video && (
-        <video
-          className="hero__video"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-        >
+        <video className="hero__video" autoPlay muted loop playsInline preload="metadata">
           <source src={asset(hero.video.webm)} type="video/webm" />
           <source src={asset(hero.video.mp4)} type="video/mp4" />
         </video>
       )}
       <div className="hero__shade" />
       <div className="hero__content">
-        <span className="chip">
-          <Dot size={14} />
+        <span className="badge">
+          <span className="badge__dot" aria-hidden />
           {hero.badge}
         </span>
-        <h1 className="hero__title">
+        <h1 className="display">
           {hero.title[0]}
           <br />
           {hero.title[1]}
         </h1>
         <p className="hero__body">
-          {hero.body[0]} <br className="br-desktop" />
-          {hero.body[1]}
+          {hero.body[0]} {hero.body[1]}
         </p>
-        <a href={hero.cta.href} className="chip chip--button">
+        <a href={hero.cta.href} className="btn btn--light">
           {hero.cta.label}
-          <Dot size={27} />
+          <Arrow />
         </a>
       </div>
     </section>
   );
 }
 
+/** Founder-letter layout from the reference: copy top right, large photo below. */
 export function Intro() {
   return (
-    <section className="intro wrap" id="about">
-      <div className="intro__columns">
-        {intro.columns.map((c) => (
-          <p key={c.slice(0, 20)}>{c}</p>
-        ))}
+    <section className="about" id="about">
+      <div className="about__left" data-reveal>
+        <p className="lead">{intro.columns[0]}</p>
       </div>
-      <div className="intro__media">
+      <div className="about__right">
+        <p className="body-copy" data-reveal>
+          {intro.columns[1]}
+        </p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          className="intro__photo"
+          className="about__photo"
           src={asset("/images/office.jpg")}
           alt="LitOptix office"
-          width={536}
-          height={536}
+          width={1072}
+          height={1072}
+          data-reveal
         />
       </div>
     </section>
@@ -106,45 +80,43 @@ export function Intro() {
 
 export function Experience() {
   return (
-    <section className="experience" id="experience">
-      {experience.map((row, i) => (
-        <div
-          key={row.title}
-          className={`exp-row wrap ${i % 2 === 1 ? "exp-row--flip" : ""}`}
-        >
-          <div className={`exp-row__media exp-row__media--${row.media}`} />
-          <div className="exp-row__text">
-            <h2 className="h2">{row.title}</h2>
-            <p>{row.body}</p>
-          </div>
-        </div>
-      ))}
+    <section className="cards-section" id="experience">
+      <div className="section-head" data-reveal>
+        <h2 className="h2">{experienceHead.title}</h2>
+        <p className="lead">{experienceHead.body}</p>
+      </div>
+      <div className="cards cards--3">
+        {experience.map((c, i) => (
+          <article key={c.title} className="card" data-reveal style={{ transitionDelay: `${i * 80}ms` }}>
+            <div className={`card__media card__media--${c.media}`} />
+            <h3 className="h3">{c.title}</h3>
+            <p className="small-copy">{c.body}</p>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }
 
+/** Dark band with a ruled grid, like the reference's compliance section. */
 export function Expertise() {
   return (
     <section className="expertise">
-      <div className="wrap">
-        <div className="expertise__head">
-          <p className="eyebrow">{expertise.eyebrow}</p>
-          <h2 className="h2">{expertise.title}</h2>
-        </div>
-        <div className="expertise__grid">
-          {expertise.items.map((item) => (
-            <div key={item.name} className="feature">
-              <span className="feature__icon" aria-hidden>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={asset(item.icon)} alt="" width={38} height={38} />
-              </span>
-              <div>
-                <h3>{item.name}</h3>
-                <p>{item.body}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="expertise__head" data-reveal>
+        <p className="eyebrow">{expertise.eyebrow}</p>
+        <h2 className="h2">{expertise.title}</h2>
+      </div>
+      <div className="expertise__grid">
+        {expertise.items.map((item, i) => (
+          <div key={item.name} className="feature" data-reveal style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
+            <span className="feature__icon" aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={asset(item.icon)} alt="" width={38} height={38} />
+            </span>
+            <h3>{item.name}</h3>
+            <p>{item.body}</p>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -152,17 +124,17 @@ export function Expertise() {
 
 export function Process() {
   return (
-    <section className="process wrap">
-      <div className="process__head">
+    <section className="cards-section">
+      <div className="section-head" data-reveal>
         <h2 className="h2">{process.title}</h2>
-        <p>{process.body}</p>
+        <p className="lead">{process.body}</p>
       </div>
-      <ol className="process__steps">
-        {process.steps.map((s) => (
-          <li key={s.name} className="step">
-            <div className="step__media" />
-            <h3>{s.name}</h3>
-            <p>{s.body}</p>
+      <ol className="cards cards--4">
+        {process.steps.map((s, i) => (
+          <li key={s.name} className="card" data-reveal style={{ transitionDelay: `${i * 80}ms` }}>
+            <div className="card__media card__media--step" />
+            <h3 className="h3">{s.name}</h3>
+            <p className="small-copy">{s.body}</p>
           </li>
         ))}
       </ol>
@@ -172,11 +144,13 @@ export function Process() {
 
 export function Faq() {
   return (
-    <section className="faq wrap">
-      <h2 className="h2">FAQs</h2>
+    <section className="faq">
+      <h2 className="h2" data-reveal>
+        FAQs
+      </h2>
       <div className="faq__list">
         {faqs.map((f) => (
-          <details key={f.q} className="faq__item">
+          <details key={f.q} className="faq__item" data-reveal>
             <summary>
               {f.q}
               <span className="faq__icon" aria-hidden />
@@ -191,37 +165,54 @@ export function Faq() {
 
 export function Cta() {
   return (
-    <section className="cta" id="contact">
-      <h2 className="h2">{cta.title}</h2>
-      <p>{cta.body}</p>
-      <a href={cta.button.href} className="chip chip--button">
-        {cta.button.label}
-        <Dot size={27} />
-      </a>
+    <section className="cta-wrap" id="contact">
+      <div className="cta" data-reveal>
+        <div className="cta__text">
+          <h2 className="h2">{cta.title}</h2>
+          <p className="lead">{cta.body}</p>
+          <a href={cta.button.href} className="btn btn--light">
+            {cta.button.label}
+            <Arrow />
+          </a>
+        </div>
+        <div className="cta__mark" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={asset("/images/eye-icon.png")} alt="" width={240} height={240} />
+        </div>
+      </div>
     </section>
   );
 }
 
 export function Footer() {
+  const cols = [
+    { title: "Services", links: ["Trial Exhibits", "Courtroom Technology", "Litigation Graphics", "Trial Strategy", "3D Animation"] },
+    { title: "Company", links: nav.links.map((l) => l.label) },
+  ];
   return (
     <footer className="footer">
-      <div className="wrap">
-        <div className="footer__top">
-          <Logo />
-          <nav aria-label="Footer">
-            {nav.links.map((l) => (
-              <a key={l.href} href={l.href}>
-                {l.label}
+      <div className="footer__cols">
+        {cols.map((c) => (
+          <div key={c.title}>
+            <p className="footer__title">{c.title}</p>
+            {c.links.map((l) => (
+              <a key={l} href={c.title === "Company" ? nav.links.find((n) => n.label === l)?.href : "#services"}>
+                {l}
               </a>
             ))}
-          </nav>
-          <div className="footer__contact">
-            <a href={`mailto:${footer.email}`}>{footer.email}</a>
-            <a href={footer.phoneHref}>{footer.phone}</a>
-            <span>{footer.location}</span>
           </div>
+        ))}
+        <div>
+          <p className="footer__title">Contact</p>
+          <a href={`mailto:${footer.email}`}>{footer.email}</a>
+          <a href={footer.phoneHref}>{footer.phone}</a>
+          <span>{footer.location}</span>
         </div>
-        <p className="footer__legal">© 2026 LitOptix. All rights reserved.</p>
+      </div>
+      <LogoMark id="footer" className="footer__mark" />
+      <div className="footer__legal">
+        <span>© 2026 LitOptix. All rights reserved.</span>
+        <span>Trial presentation · Litigation graphics · Courtroom technology</span>
       </div>
     </footer>
   );

@@ -1,4 +1,6 @@
 import LoadingIntro from "@/components/Intro";
+import Motion from "@/components/Motion";
+import Nav from "@/components/Nav";
 import Services from "@/components/Services";
 import {
   Cta,
@@ -8,7 +10,6 @@ import {
   Footer,
   Hero,
   Intro,
-  Nav,
   Process,
 } from "@/components/Sections";
 
@@ -16,6 +17,7 @@ export default function Home() {
   return (
     <>
       <LoadingIntro />
+      <Motion />
       <Nav />
       <main>
         <Hero />

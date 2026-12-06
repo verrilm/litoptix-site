@@ -2,26 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import LogoMark, { EYE, EYE_CENTER, LOGO_W } from "./LogoMark";
+import LogoMark, { EYE, EYE_CENTER, VB } from "./LogoMark";
 
 /**
- * Loading intro:
- * 1. White screen; the black square of the logo's eye fills up while the page loads.
- * 2. It squashes down, then splits: the top piece slides up, opening the eye.
- * 3. The pupil looks left (LIT appears) and right (PTIX appears).
- * 4. The white screen slides down while the logo turns white and flies to the nav.
+ * Loading intro (about 3 s):
+ * 1. The eye's square fills with black while the page loads.
+ * 2. It squashes down, then cracks open: the top piece springs up, the pupil pops in.
+ * 3. The pupil glances left (LIT slides out) and right (PTIX slides out). The logo itself stays put.
+ * 4. The white screen slides down while the logo turns white and settles into the nav.
  */
-
-const WORD_LEFT = 414;
-const WORD_RIGHT = 3500;
-const WORD_CENTER_X = (WORD_LEFT + WORD_RIGHT) / 2;
 
 const pageLoaded = () =>
   new Promise<void>((resolve) => {
-    const done = () => {
-      const fonts = document.fonts?.ready ?? Promise.resolve();
-      fonts.then(() => resolve());
-    };
+    const done = () => (document.fonts?.ready ?? Promise.resolve()).then(() => resolve());
     if (document.readyState === "complete") done();
     else window.addEventListener("load", done, { once: true });
   });
@@ -30,20 +23,18 @@ export default function Intro() {
   const [done, setDone] = useState(false);
   const overlay = useRef<HTMLDivElement>(null);
   const bg = useRef<HTMLDivElement>(null);
-  const logo = useRef<HTMLDivElement>(null);
+  const logo = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const el = logo.current!;
-    const part = (name: string) => ({ current: el.querySelector(`[data-part="${name}"]`) });
-    const root = logo;
-    const [lit, ptix, frame, fill, top, bottom, seam, pupil] = [
-      "lit", "ptix", "frame", "fill", "top", "bottom", "seam", "pupil",
-    ].map(part);
-
     const html = document.documentElement;
+    const svg = logo.current!;
+    const q = (name: string) => svg.querySelector(`[data-part="${name}"]`)!;
+    const [lit, ptix, track, fill, top, bottom, pupil] = [
+      "lit", "ptix", "track", "fill", "eye-top", "eye-bottom", "pupil",
+    ].map(q);
+
     html.classList.add("loader-running");
     window.scrollTo(0, 0);
-
     const finish = () => {
       html.classList.remove("loader-running");
       setDone(true);
@@ -57,76 +48,80 @@ export default function Intro() {
       };
     }
 
+    // Size: the eye is ~120px on desktop, smaller on phones.
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const s0 = Math.min(0.24, (vw * 0.78) / (WORD_RIGHT - WORD_LEFT));
-    const eyeX = vw / 2 - EYE_CENTER.x * s0;
-    const eyeY = vh / 2 - EYE_CENTER.y * s0;
-    const wordX = vw / 2 - WORD_CENTER_X * s0;
+    const s0 = Math.min(0.24, (vw * 0.7) / VB.w);
+    const w0 = VB.w * s0;
+    gsap.set(svg, {
+      left: 0,
+      top: 0,
+      xPercent: 0,
+      yPercent: 0,
+      width: w0,
+      height: VB.h * s0,
+      x: vw / 2 - (EYE_CENTER.x - VB.x) * s0,
+      y: vh / 2 - (EYE_CENTER.y - VB.y) * s0,
+      transformOrigin: "0 0",
+      color: "#000",
+    });
+    gsap.set([lit, ptix, top, bottom, pupil], { opacity: 0 });
+    gsap.set(lit, { x: 180 });
+    gsap.set(ptix, { x: -180 });
+    gsap.set(fill, { attr: { y: EYE.y + EYE.size, height: 0 } });
 
-    // Initial state
-    gsap.set(root.current, { x: eyeX, y: eyeY, scale: s0, transformOrigin: "0 0", color: "#000" });
-    gsap.set([lit.current, ptix.current], { opacity: 0 });
-    gsap.set(lit.current, { x: 260 });
-    gsap.set(ptix.current, { x: -260 });
-    gsap.set(fill.current, { attr: { y: EYE.size, height: 0 } });
-    gsap.set([top.current, bottom.current, seam.current, pupil.current], { opacity: 0 });
-    gsap.set(pupil.current, { scale: 0, transformOrigin: "50% 50%" });
+    // The fill always takes at least ~0.7 s, so it reads as loading even on a fast connection.
+    const loading = gsap.to(fill, {
+      attr: { y: EYE.y + EYE.size * 0.15, height: EYE.size * 0.85 },
+      duration: 0.7,
+      ease: "power1.inOut",
+    });
+    const minFill = new Promise<void>((r) => loading.eventCallback("onComplete", () => r()));
 
+    const tl = gsap.timeline({ paused: true, defaults: { overwrite: "auto" } });
     let cancelled = false;
-    const tl = gsap.timeline({ paused: true });
 
-    // 1. Fill while loading (finishes once the page has loaded)
-    const loading = gsap.to(fill.current, { attr: { y: 70, height: 428 }, duration: 1.1, ease: "power2.out" });
-
-    pageLoaded().then(() => {
+    Promise.all([pageLoaded(), minFill]).then(() => {
       if (cancelled) return;
-      loading.kill();
-      tl.to(fill.current, { attr: { y: 0, height: 498 }, duration: 0.35, ease: "power2.inOut" })
-        .to(frame.current, { opacity: 0, duration: 0.2 }, "<")
-
-        // 2. Squash down to the height of the two pieces stacked
-        .to(fill.current, { attr: { x: -14, width: 526, y: 214, height: 284 }, duration: 0.38, ease: "power3.in" })
-        .set(fill.current, { opacity: 0 })
-        .set([top.current, bottom.current, seam.current], { opacity: 1 })
-        .set(top.current, { y: 214 })
-        .set(seam.current, { attr: { y: 300, height: 100 } })
-
-        // 3. Split: top piece slides up, the eye opens, the pupil appears
-        .to(top.current, { y: 0, duration: 0.7, ease: "power3.out" })
-        .to(seam.current, { opacity: 0, duration: 0.12 }, "<")
-        .to(pupil.current, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }, "<0.18")
-
-        // 4. Look left: LIT; look right: PTIX
-        .to(root.current, { x: wordX, duration: 1.4, ease: "power2.inOut" }, "+=0.1")
-        .to(pupil.current, { x: -62, duration: 0.35, ease: "power2.inOut" }, "<")
-        .to(lit.current, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, "<0.15")
-        .to(pupil.current, { x: 62, duration: 0.45, ease: "power2.inOut" }, "+=0.2")
-        .to(ptix.current, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, "<0.15")
-        .to(pupil.current, { x: 0, duration: 0.35, ease: "power2.inOut" }, "+=0.2")
-
-        // 5. White slides down, logo turns white and moves to the nav
+      tl.add(() => loading.kill())
+        // finish loading
+        .to(fill, { attr: { y: EYE.y, height: EYE.size }, duration: 0.18, ease: "power2.out" })
+        .to(track, { opacity: 0, duration: 0.2 }, "<")
+        // squash down to the two pieces stacked
+        .to(fill, {
+          attr: { x: EYE.x - 12, width: EYE.size + 24, y: EYE.y + 214, height: 284 },
+          duration: 0.26,
+          ease: "power3.in",
+        })
+        .set(fill, { opacity: 0 })
+        .set([top, bottom], { opacity: 1, scaleX: 1.048, transformOrigin: "50% 50%" })
+        .set(top, { y: 214 })
+        // crack open: top piece springs up, the pupil pops in
+        .to(top, { y: 0, scaleX: 1, duration: 0.6, ease: "expo.out" })
+        .to(bottom, { scaleX: 1, duration: 0.6, ease: "expo.out" }, "<")
+        .fromTo(
+          pupil,
+          { opacity: 1, scale: 0, transformOrigin: "50% 50%" },
+          { scale: 1, duration: 0.45, ease: "back.out(1.8)" },
+          "<0.1",
+        )
+        // glance left → LIT, glance right → PTIX
+        .to(pupil, { x: -34, duration: 0.28, ease: "power3.inOut" }, "-=0.12")
+        .to(lit, { opacity: 1, x: 0, duration: 0.55, ease: "expo.out" }, "<0.06")
+        .to(pupil, { x: 34, duration: 0.32, ease: "power3.inOut" }, "-=0.32")
+        .to(ptix, { opacity: 1, x: 0, duration: 0.55, ease: "expo.out" }, "<0.08")
+        .to(pupil, { x: 0, duration: 0.3, ease: "power3.inOut" }, "-=0.3")
+        // reveal the page; the logo settles into the nav
         .add(() => {
-          const target = document.querySelector<HTMLElement>(".nav__logo .logo");
+          const target = document.querySelector<SVGSVGElement>(".nav__logo svg");
           const r = target?.getBoundingClientRect();
-          const sEnd = r ? r.width / LOGO_W : 0.048;
-          tl.to(bg.current, { yPercent: 100, duration: 1, ease: "power3.inOut" }, ">")
-            .to(
-              root.current,
-              {
-                x: r?.left ?? 20,
-                y: r?.top ?? 20,
-                scale: sEnd,
-                color: "#fff",
-                ["--logo-cut" as string]: "#000",
-                duration: 1,
-                ease: "power3.inOut",
-              },
-              "<",
-            )
+          const end = r
+            ? { x: r.left, y: r.top, scale: r.width / w0 }
+            : { x: 20, y: 20, scale: 140 / w0 };
+          tl.to(bg.current, { yPercent: 100, duration: 0.95, ease: "expo.inOut" }, ">")
+            .to(svg, { ...end, color: "#fff", duration: 0.95, ease: "expo.inOut" }, "<")
             .call(finish);
-        }, "+=0.15");
-
+        }, "+=0.05");
       tl.play();
     });
 
@@ -143,7 +138,7 @@ export default function Intro() {
   return (
     <div ref={overlay} className="loader" aria-hidden>
       <div ref={bg} className="loader__bg" />
-      <LogoMark ref={logo} className="loader__logo" />
+      <LogoMark ref={logo} id="intro" animated className="loader__logo" />
     </div>
   );
 }

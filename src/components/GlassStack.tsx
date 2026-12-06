@@ -6,140 +6,221 @@ import {
   Environment,
   Lightformer,
   MeshTransmissionMaterial,
+  RoundedBox,
 } from "@react-three/drei";
 import * as THREE from "three";
 import { useMemo, useRef, type RefObject } from "react";
 
 /**
- * Scroll-driven stack of glass capsules. One capsule drops in per service;
- * a frosted lid carrying the LitOptix wordmark closes the stack at the end.
- * `progress` is a 0..1 ref written by the parent section on scroll.
+ * Scroll-driven stack of square frosted-glass slabs, one per service. Each slab carries
+ * an etched drawing of what that layer does; a frosted lid etched with the LitOptix eye
+ * closes the stack. `progress` (0..1) is written by the parent section on scroll.
  */
 
-const LAYER_GAP = 0.3;
-const DROP = 1.8;
+const SIZE = 2.4;
+const THICK = 0.13;
+const GAP = 0.3;
+const DROP = 1.6;
+const INK = "#1f1f1f";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
 
-function stadiumGeometry(width: number, depth: number, thickness: number) {
-  const r = depth / 2;
-  const s = new THREE.Shape();
-  s.moveTo(-width / 2 + r, -r);
-  s.lineTo(width / 2 - r, -r);
-  s.absarc(width / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2, false);
-  s.lineTo(-width / 2 + r, r);
-  s.absarc(-width / 2 + r, 0, r, Math.PI / 2, (3 * Math.PI) / 2, false);
-  const geo = new THREE.ExtrudeGeometry(s, {
-    depth: thickness,
-    bevelEnabled: true,
-    bevelThickness: 0.05,
-    bevelSize: 0.05,
-    bevelSegments: 8,
-    curveSegments: 64,
-  });
-  geo.center();
-  geo.rotateX(-Math.PI / 2);
-  return geo;
-}
+type Draw = (c: CanvasRenderingContext2D, s: number) => void;
 
-function labelTexture(text: string, opts: { size: number; weight: number; color: string }) {
+const rr = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+};
+
+// Etched drawings, one per service (canvas is s × s, drawn in INK).
+const DRAWINGS: Draw[] = [
+  // Trial Exhibits: a 3 × 3 grid of exhibit cards, one called out
+  (c, s) => {
+    const n = 3, pad = s * 0.18, gap = s * 0.04;
+    const w = (s - pad * 2 - gap * (n - 1)) / n;
+    for (let i = 0; i < n * n; i++) {
+      const x = pad + (i % n) * (w + gap), y = pad + Math.floor(i / n) * (w + gap);
+      rr(c, x, y, w, w, w * 0.12);
+      if (i === 4) { c.fill(); c.globalCompositeOperation = "destination-out"; }
+      else c.stroke();
+      for (let l = 0; l < 3; l++) {
+        c.fillRect(x + w * 0.16, y + w * (0.3 + l * 0.18), w * (l === 0 ? 0.5 : 0.68), w * 0.05);
+      }
+      c.globalCompositeOperation = "source-over";
+    }
+  },
+  // Courtroom Technology: three displays routed to one switcher
+  (c, s) => {
+    const sw = s * 0.2, sh = s * 0.13, y = s * 0.24;
+    const xs = [s * 0.2, s * 0.5, s * 0.8];
+    xs.forEach((x) => {
+      rr(c, x - sw / 2, y, sw, sh, 10); c.stroke();
+      c.beginPath(); c.moveTo(x, y + sh); c.lineTo(x, s * 0.52); c.lineTo(s * 0.5, s * 0.62); c.stroke();
+    });
+    rr(c, s * 0.38, s * 0.62, s * 0.24, s * 0.1, 12); c.fill();
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(s * (0.32 + i * 0.12), s * 0.82, s * 0.018, 0, Math.PI * 2); c.fill(); }
+  },
+  // Litigation Graphics: a timeline under a rising chart
+  (c, s) => {
+    const base = s * 0.66, x0 = s * 0.18, x1 = s * 0.82;
+    const bars = [0.14, 0.22, 0.18, 0.3, 0.38];
+    bars.forEach((h, i) => {
+      const bw = (x1 - x0) / bars.length;
+      rr(c, x0 + i * bw + bw * 0.18, base - s * h, bw * 0.64, s * h, 8); c.stroke();
+    });
+    c.beginPath(); c.moveTo(x0, base + s * 0.1); c.lineTo(x1, base + s * 0.1); c.stroke();
+    for (let i = 0; i <= 5; i++) {
+      c.beginPath(); c.arc(x0 + ((x1 - x0) / 5) * i, base + s * 0.1, s * 0.018, 0, Math.PI * 2); c.fill();
+    }
+  },
+  // Trial Strategy Consulting: lines of argument converging on one point
+  (c, s) => {
+    const tx = s * 0.76, ty = s * 0.5;
+    [0.22, 0.38, 0.62, 0.78].forEach((fy) => {
+      c.beginPath(); c.arc(s * 0.24, s * fy, s * 0.03, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.moveTo(s * 0.27, s * fy);
+      c.bezierCurveTo(s * 0.5, s * fy, s * 0.52, ty, tx - s * 0.06, ty); c.stroke();
+    });
+    c.beginPath(); c.arc(tx, ty, s * 0.06, 0, Math.PI * 2); c.fill();
+  },
+  // Support for Legal Teams: one team around your case
+  (c, s) => {
+    const cx = s / 2, cy = s / 2, R = s * 0.27;
+    c.beginPath(); c.arc(cx, cy, s * 0.08, 0, Math.PI * 2); c.fill();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      c.beginPath(); c.moveTo(cx + Math.cos(a) * s * 0.1, cy + Math.sin(a) * s * 0.1);
+      c.lineTo(x - Math.cos(a) * s * 0.05, y - Math.sin(a) * s * 0.05); c.stroke();
+      c.beginPath(); c.arc(x, y, s * 0.045, 0, Math.PI * 2); c.stroke();
+    }
+  },
+];
+
+// The LitOptix eye, from the logo geometry (498 × 498 units).
+const drawEye: Draw = (c, s) => {
+  const k = (s * 0.42) / 498, ox = (s - 498 * k) / 2, oy = (s - 498 * k) / 2;
+  c.save(); c.translate(ox, oy); c.scale(k, k);
+  c.fill(new Path2D("M0 0H498V142.08L446.1 123.72C389.83 107.43 322.01 97.92 249 97.92C175.99 97.92 108.17 107.43 51.9 123.72L0 142.08Z"));
+  c.fill(new Path2D("M498 355.92V498H0V355.92L51.9 374.28C108.17 390.57 175.99 400.08 249 400.08C322.01 400.08 389.83 390.57 446.1 374.28L498 355.92Z"));
+  c.beginPath(); c.arc(249.5, 249.5, 105.5, 0, Math.PI * 2); c.fill();
+  c.restore();
+};
+
+function etching(draw: Draw, label: string, family: string) {
+  const s = 1024;
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d")!;
-  // next/font gives Satoshi a generated family name, so read it from the page.
-  const family = getComputedStyle(document.body).fontFamily || "sans-serif";
-  const font = `${opts.weight} ${opts.size}px ${family}`;
-  const draw = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = opts.color;
-    ctx.font = font;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
-  };
-  draw();
+  canvas.width = canvas.height = s;
+  const c = canvas.getContext("2d")!;
+  c.strokeStyle = c.fillStyle = INK;
+  c.lineWidth = 7;
+  c.lineCap = c.lineJoin = "round";
+  draw(c, s);
+  if (label) {
+    c.font = `500 34px ${family}`;
+    c.textBaseline = "alphabetic";
+    c.fillText(label, s * 0.08, s * 0.94);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  // Redraw once Satoshi has loaded so labels match the site typeface.
-  document.fonts?.load(font).then(() => {
-    draw();
-    tex.needsUpdate = true;
-  });
   return tex;
 }
 
-type LayerProps = {
+function Slab({
+  index,
+  total,
+  progress,
+  draw,
+  label,
+  lid,
+}: {
   index: number;
-  label: string;
-  geometry: THREE.BufferGeometry;
-  progress: RefObject<number>;
   total: number;
+  progress: RefObject<number>;
+  draw: Draw;
+  label: string;
   lid?: boolean;
-};
-
-function Layer({ index, label, geometry, progress, total, lid }: LayerProps) {
+}) {
   const group = useRef<THREE.Group>(null);
-  const labelMat = useRef<THREE.MeshBasicMaterial>(null);
-  const texture = useMemo(
-    () =>
-      labelTexture(label, lid
-        ? { size: 120, weight: 500, color: "#2a2a2a" }
-        : { size: 72, weight: 500, color: "#1c1c1c" }),
-    [label, lid],
-  );
+  const ink = useRef<THREE.MeshBasicMaterial>(null);
+  const texture = useMemo(() => {
+    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    return etching(draw, label, family);
+  }, [draw, label]);
 
   useFrame(() => {
-    if (!group.current) return;
+    const g = group.current;
+    if (!g) return;
     const steps = (progress.current ?? 0) * (total + 0.5);
     const t = easeOut(clamp01(steps - index));
-    const baseY = index * LAYER_GAP + (lid ? 0.04 : 0);
-    group.current.position.y = baseY + (1 - t) * DROP;
-    group.current.visible = t > 0.001;
-    const s = 0.92 + 0.08 * t;
-    group.current.scale.setScalar(s);
-    if (labelMat.current) {
-      // Older layers fade back so the newest one reads first.
-      const newest = Math.min(Math.floor(steps), total - 2);
-      const lidClosed = clamp01(steps - (total - 1));
-      const target = lid ? t : t * (index === newest ? 1 : 0.28) * (1 - lidClosed * 0.85);
-      labelMat.current.opacity = target;
+    g.position.y = index * GAP + (1 - t) * DROP;
+    g.visible = t > 0.001;
+    if (ink.current) {
+      const newest = Math.min(Math.floor(steps), total - 1);
+      const closed = clamp01(steps - (total - 1));
+      ink.current.opacity = lid ? t * 0.85 : t * (index === newest ? 0.9 : 0.22) * (1 - closed * 0.7);
     }
   });
 
   return (
     <group ref={group}>
-      <mesh geometry={geometry} castShadow>
+      <RoundedBox args={[SIZE, lid ? THICK * 1.5 : THICK, SIZE]} radius={0.06} smoothness={4} castShadow>
         <MeshTransmissionMaterial
-          samples={6}
-          resolution={512}
-          thickness={0.22}
-          roughness={lid ? 0.35 : 0}
-          ior={1.5}
-          chromaticAberration={0.12}
-          anisotropicBlur={0.1}
+          samples={lid ? 8 : 5}
+          resolution={384}
+          thickness={0.6}
+          roughness={lid ? 0.26 : 0.18}
+          ior={1.45}
+          chromaticAberration={0.02}
+          anisotropicBlur={0.15}
           distortion={0}
           clearcoat={1}
-          clearcoatRoughness={0}
-          color={lid ? "#ffffff" : "#f7f8f9"}
-          attenuationColor="#c9ced4"
-          attenuationDistance={2}
+          clearcoatRoughness={0.15}
+          color="#f6f6f6"
+          attenuationColor="#d8dadd"
+          attenuationDistance={2.2}
         />
-      </mesh>
-      <mesh position={[0, (lid ? 0.1 : 0.07) + 0.056, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[3.2, 0.8]} />
-        <meshBasicMaterial ref={labelMat} map={texture} transparent depthWrite={false} toneMapped={false} />
+      </RoundedBox>
+      <mesh
+        position={[0, (lid ? THICK * 0.75 : THICK / 2) + 0.004, 0]}
+        rotation={[-Math.PI / 2, 0, lid ? Math.PI / 4 : 0]}
+        scale={lid ? 0.72 : 1}
+      >
+        <planeGeometry args={[SIZE * 0.96, SIZE * 0.96]} />
+        <meshBasicMaterial ref={ink} map={texture} transparent depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );
 }
 
-function Rig() {
-  const { camera } = useThree();
-  useFrame(() => camera.lookAt(0, 0.9, 0));
-  return null;
+function Stack({ progress, labels }: { progress: RefObject<number>; labels: string[] }) {
+  const g = useRef<THREE.Group>(null);
+  const { pointer, camera } = useThree();
+  const total = labels.length + 1;
+  useFrame((_, dt) => {
+    camera.lookAt(0, 0.95, 0);
+    if (!g.current) return;
+    const p = progress.current ?? 0;
+    g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08, 4, dt);
+    g.current.rotation.x = THREE.MathUtils.damp(g.current.rotation.x, pointer.y * -0.03, 4, dt);
+  });
+  return (
+    <group ref={g}>
+      {labels.map((label, i) => (
+        <Slab
+          key={label}
+          index={i}
+          total={total}
+          progress={progress}
+          draw={DRAWINGS[i % DRAWINGS.length]}
+          label={`0${i + 1}  ${label}`}
+        />
+      ))}
+      <Slab index={labels.length} total={total} progress={progress} draw={drawEye} label="" lid />
+    </group>
+  );
 }
 
 export default function GlassStack({
@@ -149,60 +230,23 @@ export default function GlassStack({
   progress: RefObject<number>;
   labels: string[];
 }) {
-  const geometry = useMemo(() => stadiumGeometry(3.6, 1.5, 0.14), []);
-  const lidGeometry = useMemo(() => stadiumGeometry(3.6, 1.5, 0.2), []);
-  const stackRef = useRef<THREE.Group>(null);
-  const total = labels.length + 1;
-
   return (
-    <Canvas
-      dpr={[1, 1.5]}
-      camera={{ position: [6.2, 6.4, 7.6], fov: 26 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
-      shadows
-    >
-      <color attach="background" args={["#ececec"]} />
-      <StackGroup stackRef={stackRef} progress={progress}>
-        {labels.map((label, i) => (
-          <Layer key={label} index={i} label={label} geometry={geometry} progress={progress} total={total} />
-        ))}
-        <Layer index={labels.length} label="LitOptix" geometry={lidGeometry} progress={progress} total={total} lid />
-      </StackGroup>
-      <ContactShadows position={[0, -0.2, 0]} opacity={0.35} scale={9} blur={2.6} far={3} />
+    <Canvas dpr={[1, 1.75]} camera={{ position: [0, 7.4, 9.6], fov: 23 }} gl={{ antialias: true }} shadows>
+      <color attach="background" args={["#f1f1ef"]} />
+      <Stack progress={progress} labels={labels} />
+      <ContactShadows position={[0, -0.12, 0]} opacity={0.28} scale={10} blur={2.8} far={3} />
+      {/* Dark surround gives the slabs crisp dark edges; soft white boxes light the faces. */}
       <Environment resolution={256} frames={1}>
         <mesh scale={30}>
           <sphereGeometry args={[1, 32, 32]} />
-          <meshBasicMaterial color="#7a7a7a" side={THREE.BackSide} />
+          <meshBasicMaterial color="#4a4a4a" side={THREE.BackSide} />
         </mesh>
-        <Lightformer intensity={2.2} position={[0, 5, -2]} scale={[10, 3, 1]} rotation-x={Math.PI / 2} />
-        <Lightformer intensity={1.4} position={[-5, 1, 1]} scale={[3, 8, 1]} rotation-y={Math.PI / 2} />
-        <Lightformer intensity={1.1} position={[5, 1, -1]} scale={[3, 8, 1]} rotation-y={-Math.PI / 2} />
-        <Lightformer intensity={0.6} color="#ffd9b0" position={[0, 0.5, 6]} scale={[8, 1.2, 1]} />
+        <Lightformer intensity={3} position={[0, 6, 0]} scale={[12, 12, 1]} rotation-x={Math.PI / 2} />
+        <Lightformer intensity={1.6} position={[-6, 1.5, 2]} scale={[2, 10, 1]} rotation-y={Math.PI / 2} />
+        <Lightformer intensity={1.6} position={[6, 1.5, 2]} scale={[2, 10, 1]} rotation-y={-Math.PI / 2} />
+        <Lightformer intensity={1.2} position={[0, 1, 8]} scale={[10, 2, 1]} />
       </Environment>
-      <ambientLight intensity={0.4} />
-      <Rig />
+      <ambientLight intensity={0.5} />
     </Canvas>
   );
-}
-
-function StackGroup({
-  children,
-  stackRef,
-  progress,
-}: {
-  children: React.ReactNode;
-  stackRef: RefObject<THREE.Group | null>;
-  progress: RefObject<number>;
-}) {
-  const { pointer } = useThree();
-  useFrame((_, dt) => {
-    const g = stackRef.current;
-    if (!g) return;
-    const p = progress.current ?? 0;
-    const targetY = -0.5 + p * 0.5 + pointer.x * 0.12;
-    const targetX = pointer.y * -0.04;
-    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, targetY, 4, dt);
-    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, targetX, 4, dt);
-  });
-  return <group ref={stackRef}>{children}</group>;
 }

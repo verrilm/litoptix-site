@@ -6,7 +6,8 @@ import { services } from "@/content";
 
 const GlassStack = dynamic(() => import("./GlassStack"), { ssr: false });
 
-const N = services.length;
+const ITEMS = services.items;
+const N = ITEMS.length;
 // N service layers + 1 lid, plus half a step of dwell at the end.
 const STEPS = N + 1.5;
 
@@ -19,18 +20,18 @@ const subscribeReduced = (cb: () => void) => {
 const getReduced = () => window.matchMedia(REDUCED).matches;
 
 export default function Services() {
-  const section = useRef<HTMLElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const [active, setActive] = useState(0);
+  const [p, setP] = useState(0);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
 
   useEffect(() => {
     const mq = window.matchMedia(REDUCED);
-
     let frame = 0;
     const update = () => {
       frame = 0;
-      const el = section.current;
+      const el = pin.current;
       if (!el) return;
       if (mq.matches) {
         progress.current = 1;
@@ -38,9 +39,10 @@ export default function Services() {
       }
       const rect = el.getBoundingClientRect();
       const total = rect.height - window.innerHeight;
-      const p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
-      progress.current = p;
-      setActive(Math.min(N, Math.floor(p * STEPS)));
+      const v = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
+      progress.current = v;
+      setP(v);
+      setActive(Math.min(N, Math.floor(v * STEPS)));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -56,54 +58,76 @@ export default function Services() {
   }, []);
 
   const jumpTo = (i: number) => {
-    const el = section.current;
+    const el = pin.current;
     if (!el) return;
     const total = el.offsetHeight - window.innerHeight;
-    const top = el.offsetTop + ((i + 0.5) / STEPS) * total;
+    const top = el.getBoundingClientRect().top + window.scrollY + ((i + 0.5) / STEPS) * total;
     window.scrollTo({ top, behavior: "smooth" });
   };
 
   return (
-    <section
-      id="services"
-      ref={section}
-      className={`services ${reduced ? "services--static" : ""}`}
-      style={{ height: reduced ? undefined : `${(N + 2) * 100}vh` }}
-    >
-      <div className="services__sticky">
-        <div className="services__copy">
-          <h2 className="sr-only">Services</h2>
+    <section id="services" className="services">
+      <div className="services__intro" data-reveal>
+        <h2 className="display display--dark">{services.title}</h2>
+      </div>
+
+      <div
+        ref={pin}
+        className={`services__pin ${reduced ? "services__pin--static" : ""}`}
+        style={{ height: reduced ? undefined : `${(N + 2) * 100}vh` }}
+      >
+        <div className="services__sticky">
+          <div className="services__canvas" aria-hidden>
+            <GlassStack progress={progress} labels={ITEMS.map((s) => s.name)} />
+          </div>
           <ul className="pills">
-            {services.map((item, i) => {
+            {ITEMS.map((item, i) => {
               const open = reduced || i === active;
               return (
                 <li key={item.name}>
                   <button
                     type="button"
-                    className={`pill ${open ? "pill--open" : ""} ${i < active ? "pill--done" : ""}`}
+                    className={`pill ${open ? "pill--open" : ""}`}
                     onClick={() => jumpTo(i)}
                     aria-expanded={open}
                   >
                     <span className="pill__name">{item.name}</span>
-                    {!open && <span className="pill__dot" aria-hidden />}
-                    {open && <span className="pill__body">{item.body}</span>}
+                    {!open && (
+                      <span className="pill__plus" aria-hidden>
+                        +
+                      </span>
+                    )}
+                    {open && (
+                      <span className="pill__more">
+                        <span className="pill__body">{item.body}</span>
+                        <span className="pill__details">
+                          {item.details.map((d) => (
+                            <span key={d}>{d}</span>
+                          ))}
+                        </span>
+                      </span>
+                    )}
                   </button>
                 </li>
               );
             })}
           </ul>
-          <p className={`services__summary ${active >= N ? "is-visible" : ""}`}>
-            One team, every layer of your case.
-          </p>
+          {!reduced && (
+            <div className="services__progress" aria-hidden>
+              <span style={{ transform: `scaleX(${Math.max(0.06, p)})` }} />
+            </div>
+          )}
         </div>
-        <div className="services__canvas" aria-hidden>
-          <GlassStack progress={progress} labels={services.map((s) => s.name)} />
-        </div>
-        {!reduced && (
-          <div className="services__progress" aria-hidden>
-            <span style={{ width: `${Math.min(100, ((active + 1) / (N + 1)) * 100)}%` }} />
-          </div>
-        )}
+      </div>
+
+      <div className="services__after" data-reveal>
+        <p className="lead">{services.after}</p>
+        <a href="#contact" className="btn btn--grey">
+          Schedule a Case Consultation
+          <span className="btn__arrow" aria-hidden>
+            →
+          </span>
+        </a>
       </div>
     </section>
   );

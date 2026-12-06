@@ -30,29 +30,43 @@ export const intro = {
   ],
 };
 
-// Pills in the glass-stack section. Names match Figma; descriptions are new.
-export const services = [
-  {
-    name: "Trial Exhibits",
-    body: "Exhibits organized, called out and ready to display the moment you need them.",
-  },
-  {
-    name: "Courtroom Technology",
-    body: "Displays, document cameras, remote testimony and backups, set up and tested before day one.",
-  },
-  {
-    name: "Litigation Graphics",
-    body: "Timelines, chronologies and data visualizations that make complex facts easy to follow.",
-  },
-  {
-    name: "Trial Strategy Consulting",
-    body: "We work alongside your trial team to shape the visual story behind your argument.",
-  },
-  {
-    name: "Support for Legal Teams",
-    body: "A dedicated project manager and specialists who stay with you from prep to verdict.",
-  },
-];
+// Services stack. Names match Figma; each layer explains what it adds to a case.
+export const services = {
+  title: "Every layer of your case, built into one presentation.",
+  items: [
+    {
+      name: "Trial Exhibits",
+      body: "Every exhibit organized, called out and on screen the moment you ask for it.",
+      details: ["Exhibit lists and callouts", "Real-time retrieval in court", "Impeachment-ready clips"],
+    },
+    {
+      name: "Courtroom Technology",
+      body: "Displays, switching and remote testimony, set up and tested before day one.",
+      details: ["Multi-screen setups", "Remote witnesses", "Backups and on-site support"],
+    },
+    {
+      name: "Litigation Graphics",
+      body: "Timelines, chronologies and data visuals that make complex facts easy to follow.",
+      details: ["Timelines and chronologies", "Financial and technical charts", "3D and medical animation"],
+    },
+    {
+      name: "Trial Strategy Consulting",
+      body: "We work alongside your trial team to shape the visual story behind your argument.",
+      details: ["Visual theme development", "Mock trials and rehearsals", "Opening and closing design"],
+    },
+    {
+      name: "Support for Legal Teams",
+      body: "A dedicated project manager and specialists who stay with you from prep to verdict.",
+      details: ["One project manager per case", "Hot-seat trial specialists", "Expedited timelines"],
+    },
+  ],
+  after: "One team connecting your strategy, graphics and courtroom technology.",
+};
+
+export const experienceHead = {
+  title: "Proven where the stakes are highest",
+  body: "Two decades in courtrooms across the country, from single-plaintiff matters to some of the most complex litigation in the U.S.",
+};
 
 export const experience = [
   {
