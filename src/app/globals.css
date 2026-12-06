@@ -46,6 +46,8 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 img, video, svg { display: block; max-width: 100%; }
 h1, h2, h3 { font-weight: 400; }
+/* No lone last words: browsers rebalance the final lines of paragraphs */
+p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
 
 /* Type */
 .display { font-size: var(--fs-display); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }

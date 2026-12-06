@@ -8,7 +8,7 @@ import LogoMark, { EYE, EYE_CENTER, VB } from "./LogoMark";
  * Loading intro (about 3 s):
  * 1. The eye's square fills with black while the page loads.
  * 2. It squashes down, then cracks open: the top piece springs up, the pupil pops in.
- * 3. The pupil glances left (LIT slides out) and right (PTIX slides out). The logo itself stays put.
+ * 3. The pupil glances left as LIT rises into place, then right as PTIX rises. The logo stays put.
  * 4. The white screen slides down while the logo turns white and settles into the nav.
  */
 
@@ -66,8 +66,8 @@ export default function Intro() {
       color: "#000",
     });
     gsap.set([lit, ptix, top, bottom, pupil], { opacity: 0 });
-    gsap.set(lit, { x: 180 });
-    gsap.set(ptix, { x: -180 });
+    // letters start below their baseline, hidden by the clip, and rise into place
+    gsap.set([lit, ptix], { y: 560, opacity: 1 });
     gsap.set(fill, { attr: { y: EYE.y + EYE.size, height: 0 } });
 
     // The fill always takes at least ~0.7 s, so it reads as loading even on a fast connection.
@@ -107,9 +107,9 @@ export default function Intro() {
         )
         // glance left → LIT, glance right → PTIX
         .to(pupil, { x: -34, duration: 0.28, ease: "power3.inOut" }, "-=0.12")
-        .to(lit, { opacity: 1, x: 0, duration: 0.55, ease: "expo.out" }, "<0.06")
+        .to(lit, { y: 0, duration: 0.7, ease: "expo.out" }, "<0.04")
         .to(pupil, { x: 34, duration: 0.32, ease: "power3.inOut" }, "-=0.32")
-        .to(ptix, { opacity: 1, x: 0, duration: 0.55, ease: "expo.out" }, "<0.08")
+        .to(ptix, { y: 0, duration: 0.7, ease: "expo.out" }, "<0.04")
         .to(pupil, { x: 0, duration: 0.3, ease: "power3.inOut" }, "-=0.3")
         // reveal the page; the logo settles into the nav
         .add(() => {

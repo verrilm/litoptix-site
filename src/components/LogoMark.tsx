@@ -56,9 +56,15 @@ export default function LogoMark({
         <clipPath id={clipId}>
           <rect x={EYE.x} y={EYE.y} width={EYE.size} height={EYE.size} />
         </clipPath>
+        {/* the letters rise up from behind their baseline in the intro */}
+        <clipPath id={`${clipId}-words`}>
+          <rect x={VB.x - 40} y={VB.y - 20} width={VB.w + 80} height={VB.h + 20} />
+        </clipPath>
       </defs>
-      <path data-part="lit" d={LIT_PATH} opacity={hidden} />
-      <path data-part="ptix" d={PTIX_PATH} opacity={hidden} />
+      <g clipPath={`url(#${clipId}-words)`}>
+        <path data-part="lit" d={LIT_PATH} opacity={hidden} />
+        <path data-part="ptix" d={PTIX_PATH} opacity={hidden} />
+      </g>
       {animated && (
         <>
           <rect data-part="track" x={EYE.x} y={EYE.y} width={EYE.size} height={EYE.size} />
