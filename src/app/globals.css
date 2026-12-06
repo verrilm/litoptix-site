@@ -203,9 +203,7 @@ h1, h2, h3 { font-weight: 400; }
   flex-direction: column; align-items: flex-start; gap: 10px;
   padding: 18px 22px 20px;
   width: min(480px, 100%);
-  background: rgba(104, 104, 104, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #686868;
   animation: pillOpen 0.6s var(--ease) both;
 }
 .pill--open .pill__name { font-size: var(--fs-micro); color: rgba(255,255,255,0.7); }
@@ -336,6 +334,12 @@ h1, h2, h3 { font-weight: 400; }
   will-change: transform;
 }
 .loader__logo [data-part="track"] { fill: #efefef; }
+.loader__logo { --eye-weight: var(--eye-ink); }
+
+/* Logo optical correction (see LogoMark.tsx): heavier eye when dark on light */
+:root { --eye-ink: 18; }
+.logomark__eye > * { stroke: currentColor; stroke-width: calc(var(--eye-weight, 0) * 1px); transition: stroke-width 0.5s var(--ease); }
+.nav--solid .logomark, .footer .logomark { --eye-weight: var(--eye-ink); }
 @keyframes loaderFailsafe { to { opacity: 0; visibility: hidden; } }
 
 /* Responsive */
@@ -362,3 +366,4 @@ h1, h2, h3 { font-weight: 400; }
   .footer__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer__legal { flex-direction: column; }
 }
+.loader__logo .logomark__eye > * { transition: none; }

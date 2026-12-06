@@ -119,7 +119,7 @@ export default function Intro() {
             ? { x: r.left, y: r.top, scale: r.width / w0 }
             : { x: 20, y: 20, scale: 140 / w0 };
           tl.to(bg.current, { yPercent: 100, duration: 0.95, ease: "expo.inOut" }, ">")
-            .to(svg, { ...end, color: "#fff", duration: 0.95, ease: "expo.inOut" }, "<")
+            .to(svg, { ...end, color: "#fff", "--eye-weight": 0, duration: 0.95, ease: "expo.inOut" }, "<")
             .call(finish);
         }, "+=0.05");
       tl.play();

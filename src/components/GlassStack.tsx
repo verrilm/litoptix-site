@@ -9,7 +9,7 @@ import {
   RoundedBox,
 } from "@react-three/drei";
 import * as THREE from "three";
-import { useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 
 /**
  * Scroll-driven stack of square frosted-glass slabs, one per service. Each slab carries
@@ -166,10 +166,10 @@ function Slab({
 
   return (
     <group ref={group}>
-      <RoundedBox args={[SIZE, lid ? THICK * 1.5 : THICK, SIZE]} radius={0.06} smoothness={4} castShadow>
+      <RoundedBox args={[SIZE, lid ? THICK * 1.5 : THICK, SIZE]} radius={0.06} smoothness={4} >
         <MeshTransmissionMaterial
-          samples={lid ? 8 : 5}
-          resolution={384}
+          samples={lid ? 6 : 4}
+          resolution={256}
           thickness={0.6}
           roughness={lid ? 0.26 : 0.18}
           ior={1.45}
@@ -185,7 +185,7 @@ function Slab({
       </RoundedBox>
       <mesh
         position={[0, (lid ? THICK * 0.75 : THICK / 2) + 0.004, 0]}
-        rotation={[-Math.PI / 2, 0, lid ? Math.PI / 4 : 0]}
+        rotation={[-Math.PI / 2, 0, lid ? -Math.PI / 4 : 0]}
         scale={lid ? 0.72 : 1}
       >
         <planeGeometry args={[SIZE * 0.96, SIZE * 0.96]} />
@@ -197,14 +197,20 @@ function Slab({
 
 function Stack({ progress, labels }: { progress: RefObject<number>; labels: string[] }) {
   const g = useRef<THREE.Group>(null);
-  const { pointer, camera } = useThree();
+  const { pointer, camera, invalidate } = useThree();
   const total = labels.length + 1;
-  useFrame((_, dt) => {
+  useFrame((_, delta) => {
     camera.lookAt(0, 0.95, 0);
     if (!g.current) return;
+    const dt = Math.min(delta, 1 / 30);
     const p = progress.current ?? 0;
-    g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08, 4, dt);
-    g.current.rotation.x = THREE.MathUtils.damp(g.current.rotation.x, pointer.y * -0.03, 4, dt);
+    const ty = Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08;
+    const tx = pointer.y * -0.03;
+    const r = g.current.rotation;
+    r.y = THREE.MathUtils.damp(r.y, ty, 5, dt);
+    r.x = THREE.MathUtils.damp(r.x, tx, 5, dt);
+    // keep drawing frames only while the stack is still easing
+    if (Math.abs(r.y - ty) > 2e-3 || Math.abs(r.x - tx) > 2e-3) invalidate();
   });
   return (
     <group ref={g}>
@@ -223,6 +229,29 @@ function Stack({ progress, labels }: { progress: RefObject<number>; labels: stri
   );
 }
 
+/** Renders a frame only when something changes, and never while the stack is off screen. */
+function Invalidator() {
+  const { invalidate, gl } = useThree();
+  useEffect(() => {
+    let inView = false;
+    const io = new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      if (inView) invalidate();
+    });
+    io.observe(gl.domElement);
+    const kick = () => inView && invalidate();
+    window.addEventListener("litoptix:progress", kick);
+    window.addEventListener("pointermove", kick, { passive: true });
+    document.fonts?.ready.then(kick);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("litoptix:progress", kick);
+      window.removeEventListener("pointermove", kick);
+    };
+  }, [invalidate, gl]);
+  return null;
+}
+
 export default function GlassStack({
   progress,
   labels,
@@ -231,10 +260,16 @@ export default function GlassStack({
   labels: string[];
 }) {
   return (
-    <Canvas dpr={[1, 1.75]} camera={{ position: [0, 7.4, 9.6], fov: 23 }} gl={{ antialias: true }} shadows>
+    <Canvas
+      frameloop="demand"
+      dpr={[1, 1.5]}
+      camera={{ position: [0, 7.4, 9.6], fov: 23 }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
+    >
+      <Invalidator />
       <color attach="background" args={["#f1f1ef"]} />
       <Stack progress={progress} labels={labels} />
-      <ContactShadows position={[0, -0.12, 0]} opacity={0.28} scale={10} blur={2.8} far={3} />
+      <ContactShadows position={[0, -0.12, 0]} opacity={0.28} scale={10} blur={2.8} far={3} resolution={256} />
       {/* Dark surround gives the slabs crisp dark edges; soft white boxes light the faces. */}
       <Environment resolution={256} frames={1}>
         <mesh scale={30}>

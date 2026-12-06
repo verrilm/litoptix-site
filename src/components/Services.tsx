@@ -23,7 +23,7 @@ export default function Services() {
   const pin = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const [active, setActive] = useState(0);
-  const [p, setP] = useState(0);
+  const bar = useRef<HTMLSpanElement>(null);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
 
   useEffect(() => {
@@ -41,8 +41,11 @@ export default function Services() {
       const total = rect.height - window.innerHeight;
       const v = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
       progress.current = v;
-      setP(v);
-      setActive(Math.min(N, Math.floor(v * STEPS)));
+      // Progress bar and 3D read the value directly; React only re-renders when the active pill changes.
+      if (bar.current) bar.current.style.transform = `scaleX(${Math.max(0.06, v)})`;
+      window.dispatchEvent(new Event("litoptix:progress"));
+      const next = Math.min(N, Math.floor(v * STEPS));
+      setActive((a) => (a === next ? a : next));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -114,7 +117,7 @@ export default function Services() {
           </ul>
           {!reduced && (
             <div className="services__progress" aria-hidden>
-              <span style={{ transform: `scaleX(${Math.max(0.06, p)})` }} />
+              <span ref={bar} />
             </div>
           )}
         </div>
