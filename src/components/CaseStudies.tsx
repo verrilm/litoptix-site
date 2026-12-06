@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { caseStudies } from "@/content";
+import { asset } from "@/asset";
 
 type Key = (typeof caseStudies.filters)[number]["key"];
-type Item = (typeof caseStudies.items)[number];
+type Item = (typeof caseStudies.items)[number] & { logo?: string };
 
 /** Dark grid of case cards with search and filters, after Harvey's customer stories. */
 export default function CaseStudies() {
@@ -22,7 +23,7 @@ export default function CaseStudies() {
   const q = query.trim().toLowerCase();
   const shown = caseStudies.items.filter(
     (i: Item) =>
-      (!q || `${i.name} ${i.detail} ${i.practice} ${i.court} ${i.location}`.toLowerCase().includes(q)) &&
+      (!q || `${i.mark} ${i.title} ${i.search} ${i.practice} ${i.court} ${i.location}`.toLowerCase().includes(q)) &&
       caseStudies.filters.every((f) => !picked[f.key] || i[f.key] === picked[f.key]),
   );
 
@@ -73,14 +74,19 @@ export default function CaseStudies() {
 
       <div className="cases__grid" data-crop-group>
         {shown.map((c: Item) => (
-          <a key={c.name} href="#contact" className="case">
-            <span className="case__name">{c.name}</span>
-            <span className="case__meta">
-              <span>{c.detail}</span>
-              <span>
-                {c.court} · {c.location}
+          <a key={c.title} href={c.href} className="case">
+            <span className="case__tile">
+              {c.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="case__logo" src={asset(c.logo)} alt={c.mark} />
+              ) : (
+                <span className="case__mark">{c.mark}</span>
+              )}
+              <span className="case__meta">
+                {c.practice} · {c.court} · {c.location}
               </span>
             </span>
+            <span className="case__title">{c.title}</span>
           </a>
         ))}
         {shown.length === 0 && <p className="cases__empty">No case studies match those filters.</p>}

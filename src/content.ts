@@ -198,8 +198,9 @@ export const footer = {
   location: "Wellington, Florida · Serving trial teams nationwide",
 };
 
-// Case studies (Harvey-style grid). Placeholder matters: swap in real, client-approved
-// case studies (and firm logos, with permission) before launch.
+// Case studies (Harvey-style grid): the four matters from litoptix.com/case-studies.
+// Tiles show the firm (or case) name as type. Real firm logos need each firm's permission:
+// add `logo: "/logos/<file>.svg"` to an item and the tile shows the logo instead.
 export const caseStudies = {
   title: "Legal teams trust LitOptix when the stakes are highest.",
   sub: "See how they bring complex cases into focus.",
@@ -207,13 +208,43 @@ export const caseStudies = {
     { key: "practice", label: "Practice Area" },
     { key: "court", label: "Court" },
     { key: "location", label: "Location" },
-  ],
+  ] as const,
   items: [
-    { name: "Product Liability", detail: "Multi-week jury trial", practice: "Product Liability", court: "Federal", location: "Florida" },
-    { name: "Medical Malpractice", detail: "Medical illustration and timelines", practice: "Medical Malpractice", court: "State", location: "Florida" },
-    { name: "Commercial Dispute", detail: "Financial charts and exhibit management", practice: "Commercial Litigation", court: "Federal", location: "New York" },
-    { name: "Patent Infringement", detail: "Technical diagrams and 3D animation", practice: "Intellectual Property", court: "Federal", location: "Texas" },
-    { name: "Construction Defect", detail: "Accident reconstruction", practice: "Construction", court: "Superior", location: "California" },
-    { name: "Class Action", detail: "Hot-seat support through verdict", practice: "Class Action", court: "Federal", location: "Illinois" },
+    {
+      mark: "Grant & Eisenhofer",
+      title: "Clarity for a Chicago Jury: Grant & Eisenhofer Secures a $14M Verdict",
+      search: "Oyedapo University of Chicago Hospital",
+      practice: "Medical Malpractice", // TODO confirm with LitOptix: the case page doesn't name the practice area
+      court: "State",
+      location: "Illinois",
+      href: "https://litoptix.com/grant-eisenhofer-secures-14m-verdict-award/",
+    },
+    {
+      mark: "Davis Polk",
+      title: "Five Days in Court: Supporting Davis Polk at the Purdue Pharma Confirmation Hearing",
+      search: "In re Purdue Pharma bankruptcy restructuring",
+      practice: "Bankruptcy",
+      court: "Federal",
+      location: "New York",
+      href: "https://litoptix.com/in-re-purdue-pharma-bankruptcy-confirmation-hearing/",
+    },
+    {
+      mark: "Winston & Strawn",
+      title: "From a 12-Day Trial to a 9–0 Supreme Court Ruling: Cox Communications v. Sony",
+      search: "Sony Music Entertainment Cox Communications copyright",
+      practice: "Copyright",
+      court: "Federal",
+      location: "Virginia",
+      href: "https://litoptix.com/sony-v-cox-communications/",
+    },
+    {
+      mark: "Zahau v. Shacknai",
+      title: "Six Weeks in San Diego: Trial Presentation in Zahau v. Shacknai",
+      search: "Rebecca Zahau Adam Shacknai wrongful death",
+      practice: "Wrongful Death",
+      court: "State",
+      location: "California",
+      href: "https://litoptix.com/rebecca-zahau-vs-adam-shacknai/",
+    },
   ],
-} as const;
+};
