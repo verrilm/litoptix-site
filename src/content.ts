@@ -72,17 +72,20 @@ export const experience = [
   {
     title: "Proven Experience",
     body: "LitOptix brings over two decades of experience supporting high-stakes litigation, with a track record built across complex cases and demanding trial environments.",
-    media: "radial",
+    image: "/images/proven-1.webp",
+    alt: "Pencil sketch of a senior attorney reviewing an exhibit with colleagues in a law library",
   },
   {
     title: "+1,000 Cases Supported",
     body: "From Federal to State and Superior courts, LitOptix has successfully supported more than 1,000 cases, helping legal teams present with clarity and confidence.",
-    media: "linear",
+    image: "/images/proven-2.webp",
+    alt: "Pencil sketch of a litigation team working around a table as a timeline is pinned to trial boards",
   },
   {
     title: "Courtroom-Level Execution",
     body: "Every engagement is designed to ensure your case is delivered clearly, visually, and without disruption, so your team can stay focused on the argument.",
-    media: "white",
+    image: "/images/proven-3.webp",
+    alt: "Pencil sketch of an attorney presenting an exhibit on a courtroom screen while a trial technician runs the laptop",
   },
 ] as const;
 
