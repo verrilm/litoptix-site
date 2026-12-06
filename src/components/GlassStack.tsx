@@ -2,6 +2,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
+  ContactShadows,
   Environment,
   Lightformer,
   MeshTransmissionMaterial,
@@ -352,35 +353,15 @@ function Shell({ state, layers, buffer }: { state: RefObject<StackState>; layers
   );
 }
 
-/** Soft square shadow under the stack, drawn once (a live contact shadow re-renders the scene every frame). */
-function useShadowTexture() {
-  return useMemo(() => {
-    const n = 256;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = n;
-    const c = canvas.getContext("2d")!;
-    c.filter = `blur(${n * 0.075}px)`;
-    c.fillStyle = "rgba(0,0,0,0.9)";
-    const m = n * 0.24;
-    c.beginPath();
-    c.roundRect(m, m, n - m * 2, n - m * 2, n * 0.04);
-    c.fill();
-    const tex = new THREE.CanvasTexture(canvas);
-    return tex;
-  }, []);
-}
-
 function Stack({ state, labels }: { state: RefObject<StackState>; labels: string[] }) {
   const g = useRef<THREE.Group>(null);
   const { pointer, camera, invalidate } = useThree();
   const total = labels.length + 1;
-  const shadow = useShadowTexture();
   // One refraction buffer for every slab (scene without glass), and one for the shell
   // (scene with the slabs, without the shell): 2 extra renders a frame instead of one per slab.
   const slabBuf = useFBO(512, 512);
   const shellBuf = useFBO(512, 512);
   const glass = useRef<THREE.Mesh[]>([]);
-  const shadowMat = useRef<THREE.MeshBasicMaterial>(null);
 
   useFrame((st, delta) => {
     camera.lookAt(0, 0.95, 0);
@@ -394,9 +375,6 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
     r.y = THREE.MathUtils.damp(r.y, ty, 5, dt);
     r.x = THREE.MathUtils.damp(r.x, tx, 5, dt);
     if (Math.abs(r.y - ty) > 2e-3 || Math.abs(r.x - tx) > 2e-3) invalidate();
-
-    // the shadow appears with the first layer
-    if (shadowMat.current) shadowMat.current.opacity = 0.22 * easeOut(clamp01(state.current?.steps ?? 0));
 
     // refraction buffers (the slabs' and shell's own visibility was set by their frame callbacks already)
     if (!glass.current.length) grp.traverse((o) => o.userData.glass && glass.current.push(o as THREE.Mesh));
@@ -431,10 +409,8 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
       ))}
       <Slab index={labels.length} total={total} state={state} buffer={slabBuf.texture} draw={drawEye} label="" lid />
       <Shell state={state} layers={labels.length} buffer={shellBuf.texture} />
-      <mesh position={[0, -0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[SIZE * 2.4, SIZE * 2.4]} />
-        <meshBasicMaterial ref={shadowMat} map={shadow} transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
+      {/* live contact shadow: dark where the glass meets the floor, soft further out (one depth pass per frame) */}
+      <ContactShadows position={[0, -0.14, 0]} opacity={0.28} scale={10} blur={2.8} far={3} resolution={256} />
     </group>
   );
 }

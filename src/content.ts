@@ -132,18 +132,26 @@ export const process = {
   steps: [
     {
       name: "01 · Consult",
+      image: "/images/process-1.webp",
+      alt: "Pencil sketch of hands taking notes across a desk over an open case file",
       body: "We learn your case, your audience and your deadlines, then scope exactly what you need with a clear proposal.",
     },
     {
       name: "02 · Plan",
+      image: "/images/process-2.webp",
+      alt: "Pencil sketch of hands arranging notes into a timeline on a table",
       body: "Your dedicated project manager maps out exhibits, graphics, equipment and logistics with your trial team.",
     },
     {
       name: "03 · Prepare",
+      image: "/images/process-3.webp",
+      alt: "Pencil sketch of a hand on a laptop beside stacked exhibit binders",
       body: "We build the graphics and animations, sync the deposition clips, and rehearse with your team until every exhibit lands.",
     },
     {
       name: "04 · Present",
+      image: "/images/process-4.webp",
+      alt: "Pencil sketch of a hand holding a presentation clicker in a courtroom",
       body: "We set up and test the courtroom, then run every exhibit live, in real time, from openings to closings.",
     },
   ],

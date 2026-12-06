@@ -149,7 +149,10 @@ export function Process() {
       <ol className="cards cards--4">
         {process.steps.map((s, i) => (
           <li key={s.name} className="card" data-reveal style={{ transitionDelay: `${i * 80}ms` }}>
-            <div className="card__media card__media--step" data-crop style={{ ["--d" as string]: `${i * 90}ms` }} />
+            <div className="card__media" data-crop style={{ ["--d" as string]: `${i * 90}ms` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={asset(s.image)} alt={s.alt} width={960} height={1200} loading="lazy" decoding="async" />
+            </div>
             <h3 className="h3">{s.name}</h3>
             <p className="small-copy" data-lines style={{ ["--d" as string]: `${i * 80 + 140}ms` }}>{s.body}</p>
           </li>
