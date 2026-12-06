@@ -24,6 +24,7 @@ export const hero = {
 };
 
 export const intro = {
+  title: "Who We Are",
   columns: [
     "LitOptix specializes in trial presentation services that help attorneys deliver their cases with clarity, accuracy, and professionalism. With expertise in litigation graphics, 3D animations, and trial technology support. We ensure that evidence is presented in the most compelling way possible. We provide execution so legal teams can focus on winning their case.",
     "We have worked on high-profile cases in Federal, State, and Superior courts, ensuring that every trial runs smoothly with professional-grade visuals. LitOptix transforms complex legal arguments into clear, persuasive visuals that resonate with judges and juries. From interactive exhibits to real-time courtroom support, we ensure every piece of evidence is presented with maximum impact.",

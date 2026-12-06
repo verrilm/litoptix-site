@@ -60,6 +60,9 @@ export function Hero() {
 export function Intro() {
   return (
     <section className="about" id="about">
+      <h2 className="about__title h2" data-split>
+        {intro.title}
+      </h2>
       <div className="about__left">
         <p className="lead" data-lines>{intro.columns[0]}</p>
       </div>

@@ -229,6 +229,7 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   padding: var(--section) var(--edge);
   background: var(--paper-2);
 }
+.about__title { grid-column: 1 / -1; margin-bottom: clamp(40px, 6vw, 112px); }
 .about__left { align-self: end; max-width: 520px; }
 .about__right { display: flex; flex-direction: column; gap: clamp(48px, 5.5vw, 96px); }
 .about__right .body-copy { max-width: 460px; color: var(--ink); }
@@ -561,6 +562,8 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   .nav__logo svg { width: 108px; }
   .about { grid-template-columns: 1fr; }
   .about__left { align-self: start; }
+  /* phone: both About paragraphs at the smaller body size, like Legora's "Our Vision" */
+  .about .lead { font-size: var(--fs-body); line-height: 1.28; }
   /* phone: a small portrait photo on the right, not a full-screen image */
   .about__photo { width: 60%; height: auto; aspect-ratio: 3 / 4; align-self: flex-end; }
   .cards--3, .cards--4 { grid-template-columns: 1fr; }
