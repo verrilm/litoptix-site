@@ -96,6 +96,9 @@ function splitLines(els: HTMLElement[]) {
 export default function Motion() {
   useEffect(() => {
     const html = document.documentElement;
+    // always start at the hero (the router can re-apply a #hash after the inline reset in <head>)
+    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    window.scrollTo(0, 0);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splits = Array.from(document.querySelectorAll<HTMLElement>("[data-split]"));
     const lines = Array.from(document.querySelectorAll<HTMLElement>("[data-lines]"));

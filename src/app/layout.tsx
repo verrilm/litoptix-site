@@ -28,6 +28,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={satoshi.variable}>
+      <head>
+        {/* Always open at the hero: no restored scroll position on refresh, and no jump to a #section */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);scrollTo(0,0);addEventListener("pagehide",function(){scrollTo(0,0)});`,
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
