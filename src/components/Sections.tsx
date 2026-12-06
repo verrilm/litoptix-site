@@ -123,7 +123,7 @@ export function Expertise() {
       <div className="expertise__grid">
         {expertise.items.map((item, i) => (
           <div key={item.name} className="feature" data-reveal style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-            <span className="feature__icon" aria-hidden data-crop>
+            <span className="feature__icon" aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={asset(item.icon)} alt="" width={32} height={32} />
             </span>

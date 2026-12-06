@@ -10,8 +10,6 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { EYE_BOTTOM, EYE_TOP } from "./LogoMark";
 
 export type StackState = {
   /** continuous step: 0..N layers, N = lid, then the finale */
@@ -285,23 +283,6 @@ function Keys({ labels, y }: { labels: string[]; y: number }) {
   );
 }
 
-/** The LitOptix eye as a solid (extruded) object, for setting inside the glowing shell. */
-function useEyeGeometry(width: number) {
-  return useMemo(() => {
-    const loader = new SVGLoader();
-    const data = loader.parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${EYE_TOP}"/><path d="${EYE_BOTTOM}"/></svg>`);
-    const shapes = data.paths.flatMap((p) => SVGLoader.createShapes(p));
-    const pupil = new THREE.Shape();
-    pupil.absarc(1771.5, 591.5, 105.5, 0, Math.PI * 2, false);
-    shapes.push(pupil);
-    const geo = new THREE.ExtrudeGeometry(shapes, { depth: 12, bevelEnabled: true, bevelThickness: 2, bevelSize: 1.5, bevelSegments: 2, curveSegments: 32 });
-    geo.translate(-1771, -591, 0);
-    const k = width / 498;
-    geo.scale(k, -k, k); // svg y runs down
-    return geo;
-  }, [width]);
-}
-
 
 /**
  * The lid morphs into a frosted shell: from the lid's own size and position it grows down
@@ -310,12 +291,6 @@ function useEyeGeometry(width: number) {
  */
 function Shell({ state, layers }: { state: RefObject<StackState>; layers: number }) {
   const g = useRef<THREE.Group>(null);
-  const mat = useRef<THREE.MeshPhysicalMaterial>(null);
-  const decal = useRef<THREE.MeshBasicMaterial>(null);
-  const eyeMat = useRef<THREE.MeshBasicMaterial>(null);
-  const eyeGeo = useEyeGeometry(SIZE * 0.38);
-  const eyeSide = useRef<THREE.MeshBasicMaterial>(null);
-  const eye = useRef<THREE.Mesh>(null);
   const texture = useMemo(() => {
     const family = getComputedStyle(document.body).fontFamily || "sans-serif";
     return etching(drawEye, "", family);
@@ -333,31 +308,20 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
     const grp = g.current;
     if (!grp) return;
     const f = clamp01(state.current?.finale ?? 0);
-    // the lid grows into the shell (0–0.4), then turns luminous milky white
-    const m = easeInOut(clamp01(f / 0.4));
+    // the lid grows into the shell; it keeps the lid's frosted glass and etched eye
+    const m = easeInOut(f);
     grp.visible = f > 0.001;
     const top = THREE.MathUtils.lerp(lidTop, endTop, m);
     const bottom = THREE.MathUtils.lerp(lidBottom, endBottom, m);
     const xz = THREE.MathUtils.lerp(SIZE / W, 1, m);
     grp.scale.set(xz, (top - bottom) / H, xz);
     grp.position.y = (top + bottom) / 2;
-    // milky, luminous white once the shell has grown; the eye sits just inside the surface
-    const milky = easeInOut(clamp01((f - 0.3) / 0.45));
-    if (mat.current) {
-      mat.current.roughness = THREE.MathUtils.lerp(0.26, 0.4, milky);
-      mat.current.emissiveIntensity = 0.4 * milky;
-    }
-    if (decal.current) decal.current.opacity = 0.85 * (1 - milky);
-    if (eyeMat.current) eyeMat.current.opacity = milky;
-    if (eye.current) eye.current.position.y = H / 2 + 0.012 - 0.03 * milky;
-    if (eyeSide.current) eyeSide.current.opacity = milky;
   });
 
   return (
     <group ref={g} visible={false}>
       <RoundedBox args={[W, H, W]} radius={0.16} smoothness={6}>
         <MeshTransmissionMaterial
-          ref={mat as never}
           samples={6}
           resolution={256}
           thickness={0.35}
@@ -370,8 +334,6 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
           clearcoatRoughness={0.25}
           envMapIntensity={0.55}
           color="#ffffff"
-          emissive="#ffffff"
-          emissiveIntensity={0}
           attenuationColor="#ffffff"
           attenuationDistance={40}
         />
@@ -379,13 +341,7 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
       {/* the lid's etched eye, carried on the shell's top face */}
       <mesh position={[0, H / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]} scale={0.72}>
         <planeGeometry args={[SIZE * 0.96, SIZE * 0.96]} />
-        <meshBasicMaterial ref={decal} map={texture} transparent depthWrite={false} toneMapped={false} opacity={0.85} />
-      </mesh>
-      {/* milky phase: the eye as a solid metallic object just inside the frosted top */}
-      <mesh ref={eye} geometry={eyeGeo} position={[0, H / 2 + 0.012, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]}>
-        {/* lighter face, darker extruded sides, so the eye reads as a solid shape */}
-        <meshBasicMaterial attach="material-0" ref={eyeMat} color="#8a9098" transparent opacity={0} toneMapped={false} />
-        <meshBasicMaterial attach="material-1" ref={eyeSide} color="#6c7179" transparent opacity={0} toneMapped={false} />
+        <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} opacity={0.85} />
       </mesh>
     </group>
   );

@@ -126,6 +126,8 @@ export default function Intro() {
         .to(lit, { y: 0, duration: 0.7, ease: "expo.out" }, "<0.04")
         .to(pupil, { x: 34, duration: 0.32, ease: "power3.inOut" }, "-=0.32")
         .to(ptix, { y: 0, duration: 0.7, ease: "expo.out" }, "<0.04")
+        // as PTIX arrives the whole wordmark glides left, so the full logo ends up centred
+        .to(svg, { x: vw / 2 - w0 / 2, duration: 0.75, ease: "power3.inOut" }, "<")
         .to(pupil, { x: 0, duration: 0.3, ease: "power3.inOut" }, "-=0.3")
         // reveal the page; the logo settles into the nav
         .add(() => {

@@ -283,7 +283,7 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
 .pill--open .pill__name { font-size: var(--fs-micro); color: rgba(255,255,255,0.7); }
 .pill__more { display: flex; flex-direction: column; gap: 14px; animation: pillContent 0.7s var(--ease) 0.12s both; }
 .pill--open .pill__name { animation: pillContent 0.5s var(--ease) both; }
-@keyframes pillContent { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pillContent { from { opacity: 0; } to { opacity: 1; } }
 .pill__body { font-size: var(--fs-body); line-height: 1.35; }
 .pill__details { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill__details span {
