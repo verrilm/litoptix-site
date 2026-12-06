@@ -207,8 +207,8 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
     transition: clip-path 0.7s cubic-bezier(0.65, 0, 0.15, 1), visibility 0s linear 0.7s;
   }
   .menu--open { clip-path: inset(0 0 0 0); visibility: visible; transition: clip-path 0.7s cubic-bezier(0.65, 0, 0.15, 1); }
-  .menu__links { display: flex; flex-direction: column; gap: 4px; }
-  .menu__links a { display: block; overflow: hidden; font-size: 44px; line-height: 1.12; letter-spacing: -0.035em; padding-bottom: 0.06em; }
+  .menu__links { display: flex; flex-direction: column; gap: 9px; }
+  .menu__links a { display: block; overflow: hidden; font-size: 36px; line-height: 1.12; letter-spacing: -0.03em; padding-bottom: 0.06em; }
   .menu__links a span { display: block; transform: translateY(105%); transition: transform 0.8s var(--ease); }
   .menu--open .menu__links a span { transform: none; transition-delay: calc(0.18s + var(--i) * 0.06s); }
   .menu__actions {
