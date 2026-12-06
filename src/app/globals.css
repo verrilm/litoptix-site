@@ -553,7 +553,9 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   .cases__filters, .cases__grid { grid-template-columns: 1fr; }
   .case__meta { opacity: 1; transform: none; }
   .services__after { flex-direction: column; align-items: flex-start; }
-  .services__canvas { inset: 40% 0 0 0; }
+  /* phone: one flat backdrop matching the 3D scene, behind the pills too */
+  .services__pin, .services__sticky { background: var(--stack-bg); }
+  .services__canvas { inset: 34% 0 0 0; }
   .pills { padding-top: 76px; }
   .cta { grid-template-columns: 1fr; }
   .cta__mark { display: none; }

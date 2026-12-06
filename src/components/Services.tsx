@@ -37,7 +37,7 @@ export default function Services() {
   const [active, setActive] = useState(0);
   const bar = useRef<HTMLSpanElement>(null);
   const pills = useRef<(HTMLButtonElement | null)[]>([]);
-  const rects = useRef<DOMRect[]>([]);
+  const rects = useRef<{ left: number; top: number; width: number; height: number }[]>([]);
   const reduced = useSyncExternalStore(
     subscribeReduced,
     getReduced,
@@ -89,9 +89,13 @@ export default function Services() {
     const reduce = window.matchMedia(REDUCED).matches;
     // stop any morph in flight first, so we measure the real new layout
     els.forEach((el) => el?.getAnimations().forEach((a) => a.cancel()));
+    // positions are taken relative to the list, not the screen: the section may have scrolled
+    // (before it pins) since the last change, and that must not read as the pills moving
+    const list = els.find(Boolean)?.closest("ul")?.getBoundingClientRect();
     els.forEach((el, i) => {
-      if (!el) return;
-      const now = el.getBoundingClientRect();
+      if (!el || !list) return;
+      const r = el.getBoundingClientRect();
+      const now = { left: r.left - list.left, top: r.top - list.top, width: r.width, height: r.height };
       const prev = rects.current[i];
       rects.current[i] = now;
       if (!prev || reduce) return;
