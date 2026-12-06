@@ -1,4 +1,4 @@
-:HL["/litoptix-site/_next/static/chunks/1lglygji__exh.css","style"]
+:HL["/litoptix-site/_next/static/chunks/00ej36i-x7__f.css","style"]
 :HL["/litoptix-site/_next/static/media/Geist_Regular-s.p.1zjm5o10a3lm_.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/litoptix-site/_next/static/media/Satoshi_Medium-s.p.1jgchyhj64537.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/litoptix-site/_next/static/media/Satoshi_Regular-s.p.0dvfn5g0xv8bu.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
@@ -11,4 +11,4 @@
 :HL["/litoptix-site/icons/06-3d-animations.svg","image"]
 :HL["/litoptix-site/images/eye-icon.png","image"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"K5Ha39SVau_-HE7upLBQL","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"la1Utum9iprNOWlCvKJH_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
