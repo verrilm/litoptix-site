@@ -2,11 +2,11 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
-  ContactShadows,
   Environment,
   Lightformer,
   MeshTransmissionMaterial,
   RoundedBox,
+  useFBO,
 } from "@react-three/drei";
 import * as THREE from "three";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
@@ -141,6 +141,7 @@ function Slab({
   index,
   total,
   state,
+  buffer,
   draw,
   label,
   lid,
@@ -154,6 +155,8 @@ function Slab({
   /** raised glass sub-tiles on the slab's top face, one per label */
   keys?: string[];
   lid?: boolean;
+  /** shared refraction buffer (the scene rendered once without glass), see Stack */
+  buffer: THREE.Texture;
 }) {
   const group = useRef<THREE.Group>(null);
   const ink = useRef<THREE.MeshBasicMaterial>(null);
@@ -178,8 +181,9 @@ function Slab({
 
   return (
     <group ref={group}>
-      <RoundedBox args={[SIZE, lid ? THICK * 1.5 : THICK, SIZE]} radius={0.06} smoothness={4}>
+      <RoundedBox args={[SIZE, lid ? THICK * 1.5 : THICK, SIZE]} radius={0.06} smoothness={4} userData={{ glass: true }}>
         <MeshTransmissionMaterial
+          buffer={buffer}
           samples={lid ? 6 : 4}
           resolution={256}
           thickness={0.6}
@@ -261,7 +265,7 @@ function Keys({ labels, y }: { labels: string[]; y: number }) {
         const z = -SIZE / 2 + pad + k / 2 + Math.floor(i / n) * (k + gap);
         return (
           <group key={label} position={[x, h / 2, z]}>
-            <RoundedBox args={[k, h, k]} radius={0.03} smoothness={3}>
+            <RoundedBox args={[k, h, k]} radius={0.03} smoothness={3} userData={{ glass: true }}>
               <meshPhysicalMaterial
                 color="#f4f5f6"
                 transmission={1}
@@ -289,7 +293,7 @@ function Keys({ labels, y }: { labels: string[]; y: number }) {
  * and slightly wider until it encompasses the whole stack, keeping the etched eye on top.
  * (The real lid hides while the shell is showing.)
  */
-function Shell({ state, layers }: { state: RefObject<StackState>; layers: number }) {
+function Shell({ state, layers, buffer }: { state: RefObject<StackState>; layers: number; buffer: THREE.Texture }) {
   const g = useRef<THREE.Group>(null);
   const texture = useMemo(() => {
     const family = getComputedStyle(document.body).fontFamily || "sans-serif";
@@ -320,8 +324,9 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
 
   return (
     <group ref={g} visible={false}>
-      <RoundedBox args={[W, H, W]} radius={0.16} smoothness={6}>
+      <RoundedBox args={[W, H, W]} radius={0.16} smoothness={6} userData={{ glass: "shell" }}>
         <MeshTransmissionMaterial
+          buffer={buffer}
           samples={6}
           resolution={256}
           thickness={0.35}
@@ -347,12 +352,37 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
   );
 }
 
+/** Soft square shadow under the stack, drawn once (a live contact shadow re-renders the scene every frame). */
+function useShadowTexture() {
+  return useMemo(() => {
+    const n = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = n;
+    const c = canvas.getContext("2d")!;
+    c.filter = `blur(${n * 0.075}px)`;
+    c.fillStyle = "rgba(0,0,0,0.9)";
+    const m = n * 0.24;
+    c.beginPath();
+    c.roundRect(m, m, n - m * 2, n - m * 2, n * 0.04);
+    c.fill();
+    const tex = new THREE.CanvasTexture(canvas);
+    return tex;
+  }, []);
+}
+
 function Stack({ state, labels }: { state: RefObject<StackState>; labels: string[] }) {
   const g = useRef<THREE.Group>(null);
   const { pointer, camera, invalidate } = useThree();
   const total = labels.length + 1;
+  const shadow = useShadowTexture();
+  // One refraction buffer for every slab (scene without glass), and one for the shell
+  // (scene with the slabs, without the shell): 2 extra renders a frame instead of one per slab.
+  const slabBuf = useFBO(512, 512);
+  const shellBuf = useFBO(512, 512);
+  const glass = useRef<THREE.Mesh[]>([]);
+  const shadowMat = useRef<THREE.MeshBasicMaterial>(null);
 
-  useFrame((_, delta) => {
+  useFrame((st, delta) => {
     camera.lookAt(0, 0.95, 0);
     const grp = g.current;
     if (!grp) return;
@@ -364,6 +394,25 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
     r.y = THREE.MathUtils.damp(r.y, ty, 5, dt);
     r.x = THREE.MathUtils.damp(r.x, tx, 5, dt);
     if (Math.abs(r.y - ty) > 2e-3 || Math.abs(r.x - tx) > 2e-3) invalidate();
+
+    // the shadow appears with the first layer
+    if (shadowMat.current) shadowMat.current.opacity = 0.22 * easeOut(clamp01(state.current?.steps ?? 0));
+
+    // refraction buffers (the slabs' and shell's own visibility was set by their frame callbacks already)
+    if (!glass.current.length) grp.traverse((o) => o.userData.glass && glass.current.push(o as THREE.Mesh));
+    const { gl, scene } = st;
+    const was = glass.current.map((m) => m.visible);
+    glass.current.forEach((m) => (m.visible = false));
+    gl.setRenderTarget(slabBuf);
+    gl.render(scene, camera);
+    const shellOn = (state.current?.finale ?? 0) > 0.001;
+    if (shellOn) {
+      glass.current.forEach((m, i) => (m.visible = m.userData.glass === "shell" ? false : was[i]));
+      gl.setRenderTarget(shellBuf);
+      gl.render(scene, camera);
+    }
+    gl.setRenderTarget(null);
+    glass.current.forEach((m, i) => (m.visible = was[i]));
   });
 
   return (
@@ -374,14 +423,18 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
           index={i}
           total={total}
           state={state}
+          buffer={slabBuf.texture}
           draw={i === GRAPHICS ? () => {} : DRAWINGS[i % DRAWINGS.length]}
           label={`0${i + 1}  ${label}`}
           keys={i === GRAPHICS ? GRAPHICS_KEYS : undefined}
         />
       ))}
-      <Slab index={labels.length} total={total} state={state} draw={drawEye} label="" lid />
-      <Shell state={state} layers={labels.length} />
-      <ContactShadows position={[0, -0.14, 0]} opacity={0.28} scale={10} blur={2.8} far={3} resolution={256} />
+      <Slab index={labels.length} total={total} state={state} buffer={slabBuf.texture} draw={drawEye} label="" lid />
+      <Shell state={state} layers={labels.length} buffer={shellBuf.texture} />
+      <mesh position={[0, -0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[SIZE * 2.4, SIZE * 2.4]} />
+        <meshBasicMaterial ref={shadowMat} map={shadow} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      </mesh>
     </group>
   );
 }

@@ -169,9 +169,8 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
 .nav__links a:hover { opacity: 1; }
 .nav .btn { justify-self: end; }
 .nav--solid {
-  background: rgba(247, 247, 245, 0.86);
-  backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  /* solid, not a backdrop blur: a full-width blur is re-computed on every scrolled frame */
+  background: rgba(247, 247, 245, 0.97);
   color: var(--ink);
 }
 .nav--solid .btn--nav { background: var(--ink); color: #fff; --btn-fill: #3b3b3b; }
@@ -208,9 +207,7 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   display: inline-flex; align-items: center; gap: 9px;
   padding: 7px 14px 7px 10px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255,255,255,0.14); /* no blur: it would re-blur every video frame */
   font-size: var(--fs-micro);
 }
 .badge__dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
@@ -341,8 +338,6 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   align-items: center;
 }
 .zig__media { aspect-ratio: 420 / 283; border-radius: 10px; }
-.motion .zig__media[data-crop] { clip-path: inset(100% 0 0 0 round 10px); }
-.motion .zig__media[data-crop].is-in { clip-path: inset(0 0 0 0 round 10px); }
 .zig__media--radial { background: radial-gradient(130% 120% at 15% 0%, #fff 0%, #d2d3d7 70%); }
 .zig__media--linear { background: linear-gradient(180deg, #fff 0%, #999 100%); }
 .zig__media--white { background: #fff; }

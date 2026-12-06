@@ -96,7 +96,7 @@ export function Experience() {
       <div className="zigs">
         {experience.map((row, i) => (
           <div key={row.title} className={`zig ${i % 2 === 1 ? "zig--flip" : ""}`}>
-            <div className={`zig__media zig__media--${row.media}`} data-crop />
+            <div className={`zig__media zig__media--${row.media}`} />
             <div className="zig__text">
               <h3 className="zig__title" data-split>
                 {row.title}
