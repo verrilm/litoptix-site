@@ -11,17 +11,30 @@ import {
 import * as THREE from "three";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 
+export type StackState = {
+  /** continuous step: 0..N layers, N = lid, then the finale */
+  steps: number;
+  /** 0..1 progress of the finale */
+  finale: number;
+  /** on-screen size of the logo eye's opening, in CSS px */
+  openW: number;
+  openH: number;
+  /** offset of the eye's centre from the canvas centre, in CSS px */
+  eyeDx: number;
+  eyeDy: number;
+};
+
 /**
- * Scroll-driven stack of square liquid-glass slabs, one per service: clear, thick, very
- * rounded glass that bends what is behind it (a faint grid floor) at its edges, with
- * bright specular highlights and a hint of chromatic fringing. Each slab carries an etched
- * drawing of what that layer does; the lid is etched with the LitOptix eye.
- * `progress` (0..1) is written by the parent section on scroll.
+ * Scroll-driven stack of square frosted-glass slabs, one per service. Each slab carries an
+ * etched drawing of what that layer does; the lid is etched with the LitOptix eye.
+ * Finale: the finished stack shrinks to fit the opening of the LitOptix eye (an SVG overlay
+ * drawn by the parent), becoming the logo's pupil.
+ * The parent writes `state` on scroll; the canvas renders only when it changes.
  */
 
 const SIZE = 2.4;
-const THICK = 0.2;
-const GAP = 0.36;
+const THICK = 0.13;
+const GAP = 0.3;
 const DROP = 1.6;
 const INK = "#1f1f1f";
 
@@ -133,14 +146,14 @@ function etching(draw: Draw, label: string, family: string) {
 function Slab({
   index,
   total,
-  progress,
+  state,
   draw,
   label,
   lid,
 }: {
   index: number;
   total: number;
-  progress: RefObject<number>;
+  state: RefObject<StackState>;
   draw: Draw;
   label: string;
   lid?: boolean;
@@ -155,42 +168,38 @@ function Slab({
   useFrame(() => {
     const g = group.current;
     if (!g) return;
-    const steps = (progress.current ?? 0) * (total + 0.5);
+    const steps = state.current?.steps ?? 0;
     const t = easeOut(clamp01(steps - index));
     g.position.y = index * GAP + (1 - t) * DROP;
     g.visible = t > 0.001;
     if (ink.current) {
       const newest = Math.min(Math.floor(steps), total - 1);
       const closed = clamp01(steps - (total - 1));
-      ink.current.opacity = lid ? t * 0.85 : t * (index === newest ? 0.9 : 0.16) * (1 - closed * 0.75);
+      ink.current.opacity = lid ? t * 0.85 : t * (index === newest ? 0.9 : 0.22) * (1 - closed * 0.7);
     }
   });
 
   return (
     <group ref={group}>
-      <RoundedBox args={[SIZE, lid ? THICK * 1.3 : THICK, SIZE]} radius={lid ? 0.125 : 0.095} smoothness={6}>
+      <RoundedBox args={[SIZE, lid ? THICK * 1.5 : THICK, SIZE]} radius={0.06} smoothness={4}>
         <MeshTransmissionMaterial
-          samples={6}
+          samples={lid ? 6 : 4}
           resolution={256}
-          backside
-          backsideThickness={0.25}
-          thickness={1.1}
-          roughness={lid ? 0.08 : 0.02}
-          ior={1.5}
-          chromaticAberration={0.14}
-          anisotropicBlur={0.06}
-          distortion={0.12}
-          distortionScale={0.35}
-          temporalDistortion={0}
+          thickness={0.6}
+          roughness={lid ? 0.26 : 0.18}
+          ior={1.45}
+          chromaticAberration={0.02}
+          anisotropicBlur={0.15}
+          distortion={0}
           clearcoat={1}
-          clearcoatRoughness={0}
-          color="#ffffff"
-          attenuationColor="#e6ebf0"
-          attenuationDistance={3}
+          clearcoatRoughness={0.15}
+          color="#f6f6f6"
+          attenuationColor="#d8dadd"
+          attenuationDistance={2.2}
         />
       </RoundedBox>
       <mesh
-        position={[0, (lid ? THICK * 0.65 : THICK / 2) + 0.004, 0]}
+        position={[0, (lid ? THICK * 0.75 : THICK / 2) + 0.004, 0]}
         rotation={[-Math.PI / 2, 0, lid ? -Math.PI / 4 : 0]}
         scale={lid ? 0.72 : 1}
       >
@@ -201,23 +210,69 @@ function Slab({
   );
 }
 
-function Stack({ progress, labels }: { progress: RefObject<number>; labels: string[] }) {
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+function Stack({ state, labels }: { state: RefObject<StackState>; labels: string[] }) {
   const g = useRef<THREE.Group>(null);
-  const { pointer, camera, invalidate } = useThree();
+  const { pointer, camera, invalidate, size } = useThree();
   const total = labels.length + 1;
+  const top = (total - 1) * GAP + THICK * 1.5; // height of the finished stack
+  const corners = useMemo(() => {
+    const h = SIZE / 2;
+    const pts: THREE.Vector3[] = [];
+    for (const x of [-h, h]) for (const y of [-THICK / 2, top]) for (const z of [-h, h]) pts.push(new THREE.Vector3(x, y, z));
+    return pts;
+  }, [top]);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const m = useMemo(() => new THREE.Matrix4(), []);
+
   useFrame((_, delta) => {
-    camera.lookAt(0, 0.95, 0);
-    if (!g.current) return;
+    const grp = g.current;
+    if (!grp) return;
+    const s = state.current;
+    // the stack finishes shrinking before the eye closes around it
+    const f = easeInOut(clamp01((s?.finale ?? 0) / 0.45));
     const dt = Math.min(delta, 1 / 30);
-    const p = progress.current ?? 0;
-    const ty = Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08;
-    const tx = pointer.y * -0.03;
-    const r = g.current.rotation;
+
+    // Before the finale the camera frames the stack as before; in the finale it looks at the
+    // stack's centre (which then sits at the screen centre, inside the logo's eye).
+    const p = clamp01((s?.steps ?? 0) / total);
+    const pointerAmt = 1 - f;
+    const ty = Math.PI / 4 - 0.25 + p * 0.25 + pointer.x * 0.08 * pointerAmt;
+    const tx = pointer.y * -0.03 * pointerAmt;
+    const r = grp.rotation;
     r.y = THREE.MathUtils.damp(r.y, ty, 5, dt);
     r.x = THREE.MathUtils.damp(r.x, tx, 5, dt);
-    // keep drawing frames only while the stack is still easing
+
+    // Fit: measure the stack's on-screen box at scale 1, then shrink it into the eye's opening.
+    let k = 1;
+    if (f > 0 && s && s.openH > 0) {
+      grp.scale.setScalar(1);
+      grp.updateMatrixWorld();
+      camera.lookAt(0, top / 2, 0);
+      camera.updateMatrixWorld();
+      m.copy(grp.matrixWorld);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const c of corners) {
+        v.copy(c).applyMatrix4(m).project(camera);
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+      }
+      const wPx = ((x1 - x0) / 2) * size.width;
+      const hPx = ((y1 - y0) / 2) * size.height;
+      k = Math.min((s.openH * 0.98) / hPx, (s.openW * 0.74) / wPx, 1);
+    }
+    const scale = 1 + (k - 1) * f;
+    grp.scale.setScalar(scale);
+    const lookY = THREE.MathUtils.lerp(0.95, (top / 2) * scale, f);
+    camera.lookAt(0, lookY, 0);
+    // slide the rendered view so the stack lands in the eye (the logo is centred, the eye isn't)
+    const cam = camera as THREE.PerspectiveCamera;
+    if (f > 0 && s) cam.setViewOffset(size.width, size.height, -s.eyeDx * f, -s.eyeDy * f, size.width, size.height);
+    else if (cam.view?.enabled) cam.clearViewOffset();
+
     if (Math.abs(r.y - ty) > 2e-3 || Math.abs(r.x - tx) > 2e-3) invalidate();
   });
+
   return (
     <group ref={g}>
       {labels.map((label, i) => (
@@ -225,47 +280,14 @@ function Stack({ progress, labels }: { progress: RefObject<number>; labels: stri
           key={label}
           index={i}
           total={total}
-          progress={progress}
+          state={state}
           draw={DRAWINGS[i % DRAWINGS.length]}
           label={`0${i + 1}  ${label}`}
         />
       ))}
-      <Slab index={labels.length} total={total} progress={progress} draw={drawEye} label="" lid />
+      <Slab index={labels.length} total={total} state={state} draw={drawEye} label="" lid />
+      <ContactShadows position={[0, -0.12, 0]} opacity={0.28} scale={10} blur={2.8} far={3} resolution={256} />
     </group>
-  );
-}
-
-/** A faint grid floor fading into the background: gives the glass something to bend. */
-function Floor() {
-  const tex = useMemo(() => {
-    const s = 1024;
-    const c = document.createElement("canvas");
-    c.width = c.height = s;
-    const g = c.getContext("2d")!;
-    g.fillStyle = "#f1f1ef";
-    g.fillRect(0, 0, s, s);
-    g.strokeStyle = "rgba(0,0,0,0.075)";
-    g.lineWidth = 2;
-    const step = s / 16;
-    for (let i = 0; i <= 16; i++) {
-      g.beginPath(); g.moveTo(i * step, 0); g.lineTo(i * step, s); g.stroke();
-      g.beginPath(); g.moveTo(0, i * step); g.lineTo(s, i * step); g.stroke();
-    }
-    const fade = g.createRadialGradient(s / 2, s / 2, s * 0.1, s / 2, s / 2, s * 0.36);
-    fade.addColorStop(0, "rgba(241,241,239,0)");
-    fade.addColorStop(1, "rgba(241,241,239,1)");
-    g.fillStyle = fade;
-    g.fillRect(0, 0, s, s);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
-  }, []);
-  return (
-    <mesh position={[0, -0.14, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 4]}>
-      <planeGeometry args={[9, 9]} />
-      <meshBasicMaterial map={tex} toneMapped={false} />
-    </mesh>
   );
 }
 
@@ -293,10 +315,10 @@ function Invalidator() {
 }
 
 export default function GlassStack({
-  progress,
+  state,
   labels,
 }: {
-  progress: RefObject<number>;
+  state: RefObject<StackState>;
   labels: string[];
 }) {
   return (
@@ -308,20 +330,17 @@ export default function GlassStack({
     >
       <Invalidator />
       <color attach="background" args={["#f1f1ef"]} />
-      <Stack progress={progress} labels={labels} />
-      <Floor />
-      <ContactShadows position={[0, -0.13, 0]} opacity={0.26} scale={10} blur={2.8} far={3} resolution={256} />
+      <Stack state={state} labels={labels} />
       {/* Dark surround gives the slabs crisp dark edges; soft white boxes light the faces. */}
       <Environment resolution={256} frames={1}>
         <mesh scale={30}>
           <sphereGeometry args={[1, 32, 32]} />
           <meshBasicMaterial color="#4a4a4a" side={THREE.BackSide} />
         </mesh>
-        <Lightformer intensity={2.6} position={[0, 6, 0]} scale={[12, 12, 1]} rotation-x={Math.PI / 2} />
-        <Lightformer intensity={4} position={[-5, 2, 3]} scale={[0.6, 10, 1]} rotation-y={Math.PI / 2.5} />
-        <Lightformer intensity={4} position={[5, 2, 3]} scale={[0.6, 10, 1]} rotation-y={-Math.PI / 2.5} />
-        <Lightformer intensity={2} position={[0, 1.2, 8]} scale={[12, 0.8, 1]} />
-        <Lightformer intensity={1.5} form="ring" position={[0, 5, 4]} scale={2} />
+        <Lightformer intensity={3} position={[0, 6, 0]} scale={[12, 12, 1]} rotation-x={Math.PI / 2} />
+        <Lightformer intensity={1.6} position={[-6, 1.5, 2]} scale={[2, 10, 1]} rotation-y={Math.PI / 2} />
+        <Lightformer intensity={1.6} position={[6, 1.5, 2]} scale={[2, 10, 1]} rotation-y={-Math.PI / 2} />
+        <Lightformer intensity={1.2} position={[0, 1, 8]} scale={[10, 2, 1]} />
       </Environment>
       <ambientLight intensity={0.5} />
     </Canvas>
