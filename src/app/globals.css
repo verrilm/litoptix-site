@@ -538,6 +538,23 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   .cases__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
+  /* phone type scale, measured from Legora on iPhone: ~29px headings, ~15px intros,
+     ~13.5px body and card copy, all with tight leading */
+  :root {
+    --fs-display: 29px;
+    --fs-h2: 29px;
+    --fs-h3: 16px;
+    --fs-lead: 15.5px;
+    --fs-body: 14px;
+    --fs-small: 13.5px;
+    --fs-micro: 12px;
+  }
+  .display, .h2 { line-height: 1.1; letter-spacing: -0.03em; }
+  .lead { line-height: 1.24; }
+  .body-copy, .small-copy, .pill__body, .faq__item p { line-height: 1.28; }
+  .zig__title { font-size: 22px; }
+  .cases__title { font-size: 24px; }
+  .case__title { font-size: 16px; }
   .br-wide { display: none; }
   .nav { grid-template-columns: auto 1fr; height: 60px; }
   .nav__links { display: none; }
