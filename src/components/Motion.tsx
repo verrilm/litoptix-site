@@ -138,6 +138,9 @@ export default function Motion() {
       lenis.scrollTo(target as HTMLElement, { offset: -72 });
     };
     document.addEventListener("click", onClick);
+    // the phone menu freezes the page while it is open
+    const onLock = (e: Event) => ((e as CustomEvent<boolean>).detail ? lenis.stop() : lenis.start());
+    window.addEventListener("litoptix:lock", onLock);
 
     const io = new IntersectionObserver(
       (entries) =>
@@ -169,6 +172,7 @@ export default function Motion() {
       io.disconnect();
       mo?.disconnect();
       document.removeEventListener("click", onClick);
+      window.removeEventListener("litoptix:lock", onLock);
       window.removeEventListener("resize", onResize);
       clearTimeout(resizeTimer);
     };
