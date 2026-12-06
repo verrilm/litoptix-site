@@ -10,8 +10,6 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { EYE_BOTTOM, EYE_DX, EYE_DY, EYE_TOP, PTIX_DX, PUPIL, VB } from "./LogoMark";
-import { LIT_PATH, PTIX_PATH } from "./logoPaths";
 
 export type StackState = {
   /** continuous step: 0..N layers, N = lid, then the finale */
@@ -23,9 +21,8 @@ export type StackState = {
 /**
  * Scroll-driven stack of square frosted-glass slabs, one per service. Each slab carries an
  * etched drawing of what that layer does; the lid is etched with the LitOptix eye.
- * Finale: a frosted glass shell grows down from the top and encapsulates the whole stack;
- * the LitOptix wordmark appears on its top face, then the shell clears a little so the
- * etched layers read through it.
+ * Finale: the lid (etched with the LitOptix eye) morphs into a frosted shell that grows
+ * down and encompasses the whole stack, then clears a little so the layers read through.
  * The parent writes `state` on scroll; the canvas renders only when it changes.
  */
 
@@ -168,15 +165,11 @@ function Slab({
     const steps = state.current?.steps ?? 0;
     const t = easeOut(clamp01(steps - index));
     g.position.y = index * GAP + (1 - t) * DROP;
-    g.visible = t > 0.001;
+    g.visible = t > 0.001 && !(lid && (state.current?.finale ?? 0) > 0.001);
     if (ink.current) {
       const newest = Math.min(Math.floor(steps), total - 1);
       const closed = clamp01(steps - (total - 1));
-      // etchings soften as the shell closes; the lid's eye gives way to the wordmark on the shell
-      const shell = clamp01((state.current?.finale ?? 0) * 1.6);
-      ink.current.opacity = lid
-        ? t * 0.85 * (1 - shell)
-        : t * (index === newest ? 0.9 : 0.22) * (1 - closed * 0.7);
+      ink.current.opacity = lid ? t * 0.85 : t * (index === newest ? 0.9 : 0.22) * (1 - closed * 0.7);
     }
   });
 
@@ -213,64 +206,52 @@ function Slab({
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/** The LitOptix wordmark drawn into a texture from the logo's own outlines. */
-function wordmarkTexture() {
-  const s = 2048;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = s;
-  const c = canvas.getContext("2d")!;
-  const k = (s * 0.72) / VB.w;
-  c.fillStyle = INK;
-  c.translate((s - VB.w * k) / 2, (s - VB.h * k) / 2);
-  c.scale(k, k);
-  c.translate(-VB.x, -VB.y);
-  c.fill(new Path2D(LIT_PATH));
-  c.save(); c.translate(PTIX_DX, 0); c.fill(new Path2D(PTIX_PATH)); c.restore();
-  c.save(); c.translate(EYE_DX, EYE_DY);
-  c.fill(new Path2D(EYE_TOP)); c.fill(new Path2D(EYE_BOTTOM));
-  c.beginPath(); c.arc(PUPIL.cx, PUPIL.cy, PUPIL.r, 0, Math.PI * 2); c.fill();
-  c.restore();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
-/** Frosted shell that grows down over the stack and encapsulates it. */
-function Shell({ state, height }: { state: RefObject<StackState>; height: number }) {
+/**
+ * The lid morphs into a frosted shell: from the lid's own size and position it grows down
+ * and slightly wider until it encompasses the whole stack, keeping the etched eye on top.
+ * (The real lid hides while the shell is showing.)
+ */
+function Shell({ state, layers }: { state: RefObject<StackState>; layers: number }) {
   const g = useRef<THREE.Group>(null);
   const mat = useRef<THREE.MeshPhysicalMaterial>(null);
-  const ink = useRef<THREE.MeshBasicMaterial>(null);
-  const texture = useMemo(() => wordmarkTexture(), []);
-  const H = height + 0.22;
-  const bottom = -THICK / 2 - 0.08;
-  const topY = bottom + H;
+  const texture = useMemo(() => {
+    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    return etching(drawEye, "", family);
+  }, []);
+  const lidH = THICK * 1.5;
+  const lidY = layers * GAP;
+  const lidTop = lidY + lidH / 2;
+  const lidBottom = lidY - lidH / 2;
+  const endTop = lidTop + 0.08;
+  const endBottom = -THICK / 2 - 0.08;
+  const H = endTop - endBottom; // geometry is built at full size and scaled down to the lid
+  const W = SIZE * 1.1;
 
   useFrame(() => {
     const grp = g.current;
     if (!grp) return;
     const f = clamp01(state.current?.finale ?? 0);
-    const grow = easeInOut(clamp01(f / 0.6));
+    const m = easeInOut(clamp01(f / 0.6));
     grp.visible = f > 0.001;
-    // grows downward from the top of the stack, widening slightly as it closes around it
-    const sy = Math.max(0.04, grow);
-    grp.scale.set(0.94 + 0.06 * grow, sy, 0.94 + 0.06 * grow);
-    grp.position.y = topY - (H * sy) / 2;
-    // heavily frosted while it closes, then clears a little so the layers read through
+    const top = THREE.MathUtils.lerp(lidTop, endTop, m);
+    const bottom = THREE.MathUtils.lerp(lidBottom, endBottom, m);
+    const xz = THREE.MathUtils.lerp(SIZE / W, 1, m);
+    grp.scale.set(xz, (top - bottom) / H, xz);
+    grp.position.y = (top + bottom) / 2;
+    // lid frost → milky shell → clears a little so the layers read through
     const clear = easeInOut(clamp01((f - 0.65) / 0.35));
-    if (mat.current) mat.current.roughness = 0.32 - 0.16 * clear;
-    if (ink.current) ink.current.opacity = 0.9 * easeInOut(clamp01((f - 0.45) / 0.35));
+    if (mat.current) mat.current.roughness = THREE.MathUtils.lerp(0.26, 0.32, m) - 0.16 * clear;
   });
 
   return (
-    <group ref={g}>
-      <RoundedBox args={[SIZE * 1.1, H, SIZE * 1.1]} radius={0.16} smoothness={6}>
+    <group ref={g} visible={false}>
+      <RoundedBox args={[W, H, W]} radius={0.16} smoothness={6}>
         <MeshTransmissionMaterial
           ref={mat as never}
           samples={6}
           resolution={256}
           thickness={0.35}
-          roughness={0.32}
+          roughness={0.26}
           ior={1.2}
           chromaticAberration={0.015}
           anisotropicBlur={0.1}
@@ -283,10 +264,10 @@ function Shell({ state, height }: { state: RefObject<StackState>; height: number
           attenuationDistance={40}
         />
       </RoundedBox>
-      {/* the wordmark on the top face, turned to read level from the camera */}
-      <mesh position={[0, H / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]}>
-        <planeGeometry args={[SIZE * 1.02, SIZE * 1.02]} />
-        <meshBasicMaterial ref={ink} map={texture} transparent depthWrite={false} toneMapped={false} opacity={0} />
+      {/* the lid's etched eye, carried on the shell's top face */}
+      <mesh position={[0, H / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]} scale={0.72}>
+        <planeGeometry args={[SIZE * 0.96, SIZE * 0.96]} />
+        <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} opacity={0.85} />
       </mesh>
     </group>
   );
@@ -296,7 +277,6 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
   const g = useRef<THREE.Group>(null);
   const { pointer, camera, invalidate } = useThree();
   const total = labels.length + 1;
-  const top = (total - 1) * GAP + THICK * 1.5; // height of the finished stack
 
   useFrame((_, delta) => {
     camera.lookAt(0, 0.95, 0);
@@ -325,7 +305,7 @@ function Stack({ state, labels }: { state: RefObject<StackState>; labels: string
         />
       ))}
       <Slab index={labels.length} total={total} state={state} draw={drawEye} label="" lid />
-      <Shell state={state} height={top} />
+      <Shell state={state} layers={labels.length} />
       <ContactShadows position={[0, -0.14, 0]} opacity={0.28} scale={10} blur={2.8} far={3} resolution={256} />
     </group>
   );

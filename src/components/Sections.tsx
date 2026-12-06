@@ -80,20 +80,31 @@ export function Intro() {
   );
 }
 
+/** Zigzag rows on dark: image and text alternate sides (the client's Figma layout). */
 export function Experience() {
   return (
-    <section className="cards-section" id="experience">
+    <section className="experience" id="experience">
       <div className="section-head">
-        <h2 className="h2" data-split>{experienceHead.title}</h2>
-        <p className="lead" data-reveal>{experienceHead.body}</p>
+        <h2 className="h2" data-split>
+          {experienceHead.title}
+        </h2>
+        <p className="lead" data-reveal>
+          {experienceHead.body}
+        </p>
       </div>
-      <div className="cards cards--3">
-        {experience.map((c, i) => (
-          <article key={c.title} className="card" data-reveal style={{ transitionDelay: `${i * 80}ms` }}>
-            <div className={`card__media card__media--${c.media}`} />
-            <h3 className="h3">{c.title}</h3>
-            <p className="small-copy">{c.body}</p>
-          </article>
+      <div className="zigs">
+        {experience.map((row, i) => (
+          <div key={row.title} className={`zig ${i % 2 === 1 ? "zig--flip" : ""}`}>
+            <div className={`zig__media zig__media--${row.media}`} data-reveal />
+            <div className="zig__text">
+              <h3 className="zig__title" data-split>
+                {row.title}
+              </h3>
+              <p className="small-copy" data-reveal style={{ transitionDelay: "120ms" }}>
+                {row.body}
+              </p>
+            </div>
+          </div>
         ))}
       </div>
     </section>

@@ -146,7 +146,6 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   backdrop-filter: saturate(1.4) blur(14px);
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
   color: var(--ink);
-  box-shadow: 0 1px 0 var(--line);
 }
 .nav--solid .btn--nav { background: var(--ink); color: #fff; --btn-fill: #3b3b3b; }
 .nav--solid .btn--nav .btn__arrow { background: #fff; color: var(--ink); }
@@ -299,6 +298,31 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
 .card .h3 { margin-bottom: 10px; }
 .card .small-copy { max-width: 26em; }
 
+/* Experience: zigzag rows on dark */
+.experience {
+  margin-top: var(--section);
+  padding: var(--section) var(--edge);
+  background: var(--dark);
+  color: #fff;
+}
+.experience .section-head .lead { color: rgba(255,255,255,0.72); }
+.zigs { display: flex; flex-direction: column; gap: clamp(32px, 3vw, 56px); }
+.zig {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
+}
+.zig__media { aspect-ratio: 420 / 283; border-radius: 10px; }
+.zig__media--radial { background: radial-gradient(130% 120% at 15% 0%, #fff 0%, #d2d3d7 70%); }
+.zig__media--linear { background: linear-gradient(180deg, #fff 0%, #999 100%); }
+.zig__media--white { background: #fff; }
+.zig__text { display: flex; flex-direction: column; gap: 14px; padding-left: clamp(24px, 9.5vw, 180px); }
+.zig--flip .zig__text { order: -1; padding-left: clamp(0px, 9.5vw, 180px); }
+.zig__title { font-size: clamp(24px, 2.4vw, 46px); line-height: 1.1; letter-spacing: -0.02em; }
+.zig .small-copy { color: rgba(255,255,255,0.72); max-width: 25em; }
+.experience + .expertise { margin-top: 0; border-top: 1px solid #262626; }
+
 /* Expertise: dark band with ruled columns */
 .expertise {
   margin-top: var(--section);
@@ -419,6 +443,8 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   .about { grid-template-columns: 1fr; }
   .about__left { align-self: start; }
   .cards--3, .cards--4 { grid-template-columns: 1fr; }
+  .zig { grid-template-columns: 1fr; gap: 20px; }
+  .zig__text, .zig--flip .zig__text { order: 0; padding-left: 0; }
   .card__media { aspect-ratio: 4 / 3; }
   .expertise__grid { grid-template-columns: 1fr; }
   .faq { grid-template-columns: 1fr; }
