@@ -1,6 +1,7 @@
 import LoadingIntro from "@/components/Intro";
 import Motion from "@/components/Motion";
 import Nav from "@/components/Nav";
+import CaseStudies from "@/components/CaseStudies";
 import Services from "@/components/Services";
 import {
   Cta,
@@ -24,6 +25,7 @@ export default function Home() {
         <Intro />
         <Services />
         <Experience />
+        <CaseStudies />
         <Expertise />
         <Process />
         <Faq />

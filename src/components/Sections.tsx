@@ -13,6 +13,7 @@ import {
 import { asset } from "@/asset";
 import LogoMark from "./LogoMark";
 import Arrow from "./Arrow";
+import FaqItem from "./FaqItem";
 
 
 
@@ -73,7 +74,7 @@ export function Intro() {
           alt="LitOptix office"
           width={1072}
           height={1072}
-          data-reveal
+          data-crop
         />
       </div>
     </section>
@@ -95,7 +96,7 @@ export function Experience() {
       <div className="zigs">
         {experience.map((row, i) => (
           <div key={row.title} className={`zig ${i % 2 === 1 ? "zig--flip" : ""}`}>
-            <div className={`zig__media zig__media--${row.media}`} data-reveal />
+            <div className={`zig__media zig__media--${row.media}`} data-crop />
             <div className="zig__text">
               <h3 className="zig__title" data-split>
                 {row.title}
@@ -122,9 +123,9 @@ export function Expertise() {
       <div className="expertise__grid">
         {expertise.items.map((item, i) => (
           <div key={item.name} className="feature" data-reveal style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-            <span className="feature__icon" aria-hidden>
+            <span className="feature__icon" aria-hidden data-crop>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset(item.icon)} alt="" width={38} height={38} />
+              <img src={asset(item.icon)} alt="" width={32} height={32} />
             </span>
             <h3>{item.name}</h3>
             <p>{item.body}</p>
@@ -145,7 +146,7 @@ export function Process() {
       <ol className="cards cards--4">
         {process.steps.map((s, i) => (
           <li key={s.name} className="card" data-reveal style={{ transitionDelay: `${i * 80}ms` }}>
-            <div className="card__media card__media--step" />
+            <div className="card__media card__media--step" data-crop style={{ ["--d" as string]: `${i * 90}ms` }} />
             <h3 className="h3">{s.name}</h3>
             <p className="small-copy">{s.body}</p>
           </li>
@@ -163,13 +164,7 @@ export function Faq() {
       </h2>
       <div className="faq__list">
         {faqs.map((f) => (
-          <details key={f.q} className="faq__item" data-reveal>
-            <summary>
-              {f.q}
-              <span className="faq__icon" aria-hidden />
-            </summary>
-            <p>{f.a}</p>
-          </details>
+          <FaqItem key={f.q} q={f.q} a={f.a} />
         ))}
       </div>
     </section>
@@ -190,7 +185,7 @@ export function Cta() {
         </div>
         <div className="cta__mark" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset("/images/eye-icon.png")} alt="" width={240} height={240} />
+          <img src={asset("/images/eye-icon.png")} alt="" width={240} height={240} data-crop />
         </div>
       </div>
     </section>

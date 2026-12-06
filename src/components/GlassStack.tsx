@@ -302,11 +302,6 @@ function useEyeGeometry(width: number) {
   }, [width]);
 }
 
-const WHITE = new THREE.Color("#ffffff");
-const TINT = new THREE.Color("#cbd1d9"); // cool grey glass after the tint change
-const METAL = new THREE.Color("#8a9098"); // the eye while the shell is milky
-const METAL_SIDE = new THREE.Color("#6c7179");
-const TINT_SIDE = new THREE.Color("#7f8690");
 
 /**
  * The lid morphs into a frosted shell: from the lid's own size and position it grows down
@@ -338,9 +333,7 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
     const grp = g.current;
     if (!grp) return;
     const f = clamp01(state.current?.finale ?? 0);
-    // phases (from the reference): the lid grows into the shell (0–0.4) and turns luminous,
-    // milky white, hiding the layers, with the eye inside in metallic grey; then the tint
-    // shifts (0.62–0.95) to clearer, cooler grey glass, the layers read through, the eye turns white.
+    // the lid grows into the shell (0–0.4), then turns luminous milky white
     const m = easeInOut(clamp01(f / 0.4));
     grp.visible = f > 0.001;
     const top = THREE.MathUtils.lerp(lidTop, endTop, m);
@@ -348,24 +341,16 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
     const xz = THREE.MathUtils.lerp(SIZE / W, 1, m);
     grp.scale.set(xz, (top - bottom) / H, xz);
     grp.position.y = (top + bottom) / 2;
-    const milky = easeInOut(clamp01((f - 0.25) / 0.25));
-    const tint = easeInOut(clamp01((f - 0.62) / 0.33));
+    // milky, luminous white once the shell has grown; the eye sits just inside the surface
+    const milky = easeInOut(clamp01((f - 0.3) / 0.45));
     if (mat.current) {
-      mat.current.roughness = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.26, 0.4, milky), 0.19, tint);
-      mat.current.emissiveIntensity = 0.4 * milky * (1 - tint);
-      mat.current.color.lerpColors(WHITE, TINT, tint);
+      mat.current.roughness = THREE.MathUtils.lerp(0.26, 0.4, milky);
+      mat.current.emissiveIntensity = 0.4 * milky;
     }
     if (decal.current) decal.current.opacity = 0.85 * (1 - milky);
-    if (eyeMat.current) {
-      eyeMat.current.opacity = milky;
-      eyeMat.current.color.lerpColors(METAL, WHITE, tint);
-    }
-    // crisp at the surface while milky (embossed), then it sinks into the glass with the tint
-    if (eye.current) eye.current.position.y = H / 2 + 0.012 - 0.075 * tint;
-    if (eyeSide.current) {
-      eyeSide.current.opacity = milky;
-      eyeSide.current.color.lerpColors(METAL_SIDE, TINT_SIDE, tint);
-    }
+    if (eyeMat.current) eyeMat.current.opacity = milky;
+    if (eye.current) eye.current.position.y = H / 2 + 0.012 - 0.03 * milky;
+    if (eyeSide.current) eyeSide.current.opacity = milky;
   });
 
   return (
@@ -396,11 +381,11 @@ function Shell({ state, layers }: { state: RefObject<StackState>; layers: number
         <planeGeometry args={[SIZE * 0.96, SIZE * 0.96]} />
         <meshBasicMaterial ref={decal} map={texture} transparent depthWrite={false} toneMapped={false} opacity={0.85} />
       </mesh>
-      {/* glow phase: the eye as a solid white object just under the frosted top */}
+      {/* milky phase: the eye as a solid metallic object just inside the frosted top */}
       <mesh ref={eye} geometry={eyeGeo} position={[0, H / 2 + 0.012, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]}>
-        {/* face is pure white; the extruded sides are grey so the eye reads as a solid shape */}
-        <meshBasicMaterial attach="material-0" ref={eyeMat} color="#ffffff" transparent opacity={0} toneMapped={false} />
-        <meshBasicMaterial attach="material-1" ref={eyeSide} color="#8d939c" transparent opacity={0} toneMapped={false} />
+        {/* lighter face, darker extruded sides, so the eye reads as a solid shape */}
+        <meshBasicMaterial attach="material-0" ref={eyeMat} color="#8a9098" transparent opacity={0} toneMapped={false} />
+        <meshBasicMaterial attach="material-1" ref={eyeSide} color="#6c7179" transparent opacity={0} toneMapped={false} />
       </mesh>
     </group>
   );

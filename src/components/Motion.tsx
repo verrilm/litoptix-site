@@ -8,6 +8,7 @@ import Lenis from "lenis";
  * - Lenis smooth scrolling
  * - [data-split]: headings whose words slide up from behind a mask, one after another
  * - [data-reveal]: blocks that fade up
+ * - [data-crop] / [data-crop-group]: pictures revealed by a crop that rises from the bottom edge
  * Starts after the loading intro, so the hero animates in as the intro hands over.
  * Everything is off for visitors who prefer reduced motion.
  */
@@ -50,7 +51,7 @@ export default function Motion() {
     const html = document.documentElement;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splits = Array.from(document.querySelectorAll<HTMLElement>("[data-split]"));
-    const reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal], [data-crop], [data-crop-group]"));
     if (reduce) {
       [...splits, ...reveals].forEach((el) => el.classList.add("is-in"));
       return;

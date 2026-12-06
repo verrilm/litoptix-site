@@ -5,7 +5,7 @@ export const nav = {
   links: [
     { label: "About", href: "#about" },
     { label: "Services", href: "#services" },
-    { label: "Case Studies", href: "#experience" },
+    { label: "Case Studies", href: "#case-studies" },
     { label: "Contact", href: "#contact" },
   ],
 };
@@ -186,3 +186,23 @@ export const footer = {
   phoneHref: "tel:+18885486682",
   location: "Wellington, Florida · Serving trial teams nationwide",
 };
+
+// Case studies (Harvey-style grid). Placeholder matters: swap in real, client-approved
+// case studies (and firm logos, with permission) before launch.
+export const caseStudies = {
+  title: "Legal teams trust LitOptix when the stakes are highest.",
+  sub: "See how they bring complex cases into focus.",
+  filters: [
+    { key: "practice", label: "Practice Area" },
+    { key: "court", label: "Court" },
+    { key: "location", label: "Location" },
+  ],
+  items: [
+    { name: "Product Liability", detail: "Multi-week jury trial", practice: "Product Liability", court: "Federal", location: "Florida" },
+    { name: "Medical Malpractice", detail: "Medical illustration and timelines", practice: "Medical Malpractice", court: "State", location: "Florida" },
+    { name: "Commercial Dispute", detail: "Financial charts and exhibit management", practice: "Commercial Litigation", court: "Federal", location: "New York" },
+    { name: "Patent Infringement", detail: "Technical diagrams and 3D animation", practice: "Intellectual Property", court: "Federal", location: "Texas" },
+    { name: "Construction Defect", detail: "Accident reconstruction", practice: "Construction", court: "Superior", location: "California" },
+    { name: "Class Action", detail: "Hot-seat support through verdict", practice: "Class Action", court: "Federal", location: "Illinois" },
+  ],
+} as const;
