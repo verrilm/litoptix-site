@@ -133,7 +133,8 @@ p, li, summary, .lead, .small-copy, .body-copy { text-wrap: pretty; }
   overflow: hidden;
 }
 .hero__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0) 30%, rgba(0,0,0,0.35)); }
+/* darkens the film just enough for white type to read */
+.hero__shade { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 55%, rgba(0,0,0,0.42), rgba(0,0,0,0.12) 70%), linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 25%, rgba(0,0,0,0.3)); }
 .hero__content {
   position: relative;
   display: flex; flex-direction: column; align-items: center;

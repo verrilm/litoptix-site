@@ -18,9 +18,9 @@ export const hero = {
     "manage the most critical and complex legal proceedings at the highest echelon.",
   ],
   cta: { label: "Schedule a Case Consultation", href: "#contact" },
-  // To add the looping hero video: put hero.mp4 (and hero.webm) in public/video/
-  // and set this to { mp4: "/video/hero.mp4", webm: "/video/hero.webm" }.
-  video: null as null | { mp4: string; webm: string },
+  // Looping hero film (placeholder AI clips for testing): war room → board review → back.
+  // Swap the files in public/video/ to replace it; keep it muted, under ~8 MB.
+  video: { mp4: "/video/hero.mp4", poster: "/video/hero-poster.jpg" } as null | { mp4: string; poster: string },
 };
 
 export const intro = {

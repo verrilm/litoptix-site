@@ -25,8 +25,15 @@ export function Hero() {
   return (
     <section className="hero" id="top">
       {hero.video && (
-        <video className="hero__video" autoPlay muted loop playsInline preload="metadata">
-          <source src={asset(hero.video.webm)} type="video/webm" />
+        <video
+          className="hero__video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster={asset(hero.video.poster)}
+        >
           <source src={asset(hero.video.mp4)} type="video/mp4" />
         </video>
       )}
