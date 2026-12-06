@@ -7,7 +7,7 @@ import LogoMark, { EYE, EYE_CENTER, VB } from "./LogoMark";
 /**
  * Loading intro (about 3 s):
  * 1. The eye's square fills with black while the page loads.
- * 2. It squashes down, then cracks open: the top piece springs up, the pupil pops in.
+ * 2. It squashes down, then cracks open: the top piece springs up, dragging the pupil up behind it.
  * 3. The pupil glances left as LIT rises into place, then right as PTIX rises. The logo stays put.
  * 4. The white screen slides down while the logo turns white and settles into the nav.
  */
@@ -24,6 +24,8 @@ export default function Intro() {
   const overlay = useRef<HTMLDivElement>(null);
   const bg = useRef<HTMLDivElement>(null);
   const logo = useRef<SVGSVGElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const count = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -70,8 +72,15 @@ export default function Intro() {
     gsap.set([lit, ptix], { y: 560, opacity: 1 });
     gsap.set(fill, { attr: { y: EYE.y + EYE.size, height: 0 } });
 
+    // Counter on the right follows the fill: 000% → 100%.
+    const showCount = () => {
+      const h = Number(fill.getAttribute("height")) || 0;
+      if (count.current) count.current.textContent = `${String(Math.round((h / EYE.size) * 100)).padStart(3, "0")}%`;
+    };
+
     // The fill always takes at least ~0.7 s, so it reads as loading even on a fast connection.
     const loading = gsap.to(fill, {
+      onUpdate: showCount,
       attr: { y: EYE.y + EYE.size * 0.15, height: EYE.size * 0.85 },
       duration: 0.7,
       ease: "power1.inOut",
@@ -85,8 +94,10 @@ export default function Intro() {
       if (cancelled) return;
       tl.add(() => loading.kill())
         // finish loading
-        .to(fill, { attr: { y: EYE.y, height: EYE.size }, duration: 0.18, ease: "power2.out" })
+        .to(fill, { attr: { y: EYE.y, height: EYE.size }, duration: 0.18, ease: "power2.out", onUpdate: showCount })
         .to(track, { opacity: 0, duration: 0.2 }, "<")
+        // loading labels slide down out of view
+        .to([label.current, count.current], { yPercent: 110, duration: 0.45, ease: "power3.in" }, "<0.12")
         // squash down to the two pieces stacked
         .to(fill, {
           attr: { x: EYE.x - 12, width: EYE.size + 24, y: EYE.y + 214, height: 284 },
@@ -96,15 +107,12 @@ export default function Intro() {
         .set(fill, { opacity: 0 })
         .set([top, bottom], { opacity: 1, scaleX: 1.048, transformOrigin: "50% 50%" })
         .set(top, { y: 214 })
+        .set(pupil, { opacity: 1, y: 168 }) // top of the pupil touching the lifted lid's edge
         // crack open: top piece springs up, the pupil pops in
         .to(top, { y: 0, scaleX: 1, duration: 0.6, ease: "expo.out" })
         .to(bottom, { scaleX: 1, duration: 0.6, ease: "expo.out" }, "<")
-        .fromTo(
-          pupil,
-          { opacity: 1, scale: 0, transformOrigin: "50% 50%" },
-          { scale: 1, duration: 0.45, ease: "back.out(1.8)" },
-          "<0.1",
-        )
+        // the pupil hangs from the upper lid: dragged up a beat behind it, settling with a small give
+        .to(pupil, { y: 0, duration: 0.8, ease: "back.out(1.6)" }, "<0.07")
         // glance left → LIT, glance right → PTIX
         .to(pupil, { x: -34, duration: 0.28, ease: "power3.inOut" }, "-=0.12")
         .to(lit, { y: 0, duration: 0.7, ease: "expo.out" }, "<0.04")
@@ -138,6 +146,14 @@ export default function Intro() {
   return (
     <div ref={overlay} className="loader" aria-hidden>
       <div ref={bg} className="loader__bg" />
+      <div className="loader__meta">
+        <span className="loader__mask">
+          <span ref={label}>Loading...</span>
+        </span>
+        <span className="loader__mask">
+          <span ref={count}>000%</span>
+        </span>
+      </div>
       <LogoMark ref={logo} id="intro" animated className="loader__logo" />
     </div>
   );
